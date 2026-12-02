@@ -1,0 +1,95 @@
+{% extends "admin/dashboard/base.html" %}
+
+{% block title %}Menu management{% endblock %}
+{% block heading %}Menu &amp; availability{% endblock %}
+{% block subheading %}Toggle dish availability in real time, update prices, or add new dishes to the storefront.{% endblock %}
+
+{% block content %}
+<div class="grid" style="margin-bottom:20px;">
+    <div class="kpi"><span>Total dishes</span><b>{{ total_count }}</b></div>
+    <div class="kpi"><span>Available now</span><b>{{ available_count }}</b></div>
+    <div class="kpi"><span>Sold out</span><b>{{ sold_out_count }}</b></div>
+    <div class="kpi"><span>Categories</span><b>{{ categories|length }}</b></div>
+</div>
+
+<div class="card" style="margin-bottom:18px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <form method="get" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select name="category" style="padding:8px 12px; border-radius:11px; border:1px solid var(--line); background:var(--surface); color:var(--text);">
+                <option value="">All categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+            </select>
+            <select name="availability" style="padding:8px 12px; border-radius:11px; border:1px solid var(--line); background:var(--surface); color:var(--text);">
+                <option value="all" {% if availability == "all" %}selected{% endif %}>All statuses</option>
+                <option value="available" {% if availability == "available" %}selected{% endif %}>Available only</option>
+                <option value="sold_out" {% if availability == "sold_out" %}selected{% endif %}>Sold out only</option>
+            </select>
+            <input
+                type="search"
+                name="q"
+                value="{{ q }}"
+                placeholder="Search dishes…"
+                style="padding:8px 12px; border-radius:11px; border:1px solid var(--line); background:var(--surface); color:var(--text); min-width:190px;"
+            >
+            <button type="submit" class="btn" style="padding:8px 14px;">Filter</button>
+        </form>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <a class="ghost" href="{% url 'dashboard:staff_category_create' %}">+ New category</a>
+            <a class="btn" href="{% url 'dashboard:staff_item_create' %}">+ New dish</a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Menu catalog ({{ items|length }})</h2>
+    {% if items %}
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Dish</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Prep time</th>
+                    <th>Status</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <strong>{{ item.name }}</strong>
+                        {% if item.is_featured %}<span class="tag warn" style="margin-left:6px;">Featured</span>{% endif %}
+                        {% if item.description %}<div class="sm">{{ item.description|truncatechars:70 }}</div>{% endif %}
+                    </td>
+                    <td>{{ item.category.name }}</td>
+                    <td><strong>{{ item.formatted_price }}</strong></td>
+                    <td class="sm">{{ item.prep_time_minutes }} min</td>
+                    <td>
+                        <span class="tag {% if item.is_available %}good{% else %}bad{% endif %}">
+                            {% if item.is_available %}Available{% else %}Sold out{% endif %}
+                        </span>
+                    </td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <form method="post" action="{% url 'dashboard:staff_item_toggle' item.pk %}" style="display:inline;">
+                            {% csrf_token %}
+                            <button type="submit" class="ghost" style="padding:6px 11px; font-size:12px;">
+                                {% if item.is_available %}Mark sold out{% else %}Mark available{% endif %}
+                            </button>
+                        </form>
+                        <a class="ghost" href="{% url 'dashboard:staff_item_edit' item.pk %}" style="padding:6px 11px; font-size:12px;">Edit</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="sm">No menu items match the current filter.</p>
+    {% endif %}
+</div>
+{% endblock %}

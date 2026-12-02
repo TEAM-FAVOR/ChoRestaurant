@@ -1,0 +1,105 @@
+{% extends "admin/dashboard/base.html" %}
+
+{% block title %}Order management{% endblock %}
+{% block heading %}Order management{% endblock %}
+{% block subheading %}Search, filter, advance kitchen stages, or review individual customer orders.{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:18px;">
+    <form method="get" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            {% for tab in status_tabs %}
+                <a
+                    href="{% url 'dashboard:staff_orders' %}{% if tab.value %}?status={{ tab.value }}{% endif %}"
+                    class="{% if status_filter == tab.value %}btn{% else %}ghost{% endif %}"
+                    style="padding:7px 12px; font-size:12px; text-decoration:none;"
+                >
+                    {{ tab.label }} ({{ tab.count }})
+                </a>
+            {% endfor %}
+        </div>
+
+        <div style="display:flex; gap:8px; align-items:center;">
+            {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+            <input
+                type="search"
+                name="q"
+                value="{{ q }}"
+                placeholder="Search ref, customer, city…"
+                style="padding:8px 12px; border-radius:11px; border:1px solid var(--line); background:var(--surface); color:var(--text); min-width:210px;"
+            >
+            <button type="submit" class="btn" style="padding:8px 14px;">Search</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+        <h2 style="margin:0;">Orders ({{ orders|length }})</h2>
+        <a class="ghost" href="{% url 'dashboard:orders-board' %}">Open live Kanban board →</a>
+    </div>
+
+    {% if orders %}
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Customer</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Placed</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>
+                        <a href="{% url 'dashboard:staff_order_detail' order.reference %}" style="font-weight:700; text-decoration:none;">
+                            {{ order.reference }}
+                        </a>
+                        {% if order.delivery_city %}
+                            <div class="sm">{{ order.delivery_city }}</div>
+                        {% endif %}
+                    </td>
+                    <td>{{ order.customer.get_full_name|default:order.customer.username }}</td>
+                    <td>
+                        {% for item in order.items.all|slice:":2" %}
+                            <div class="sm">{{ item.quantity }} × {{ item.name_snapshot }}</div>
+                        {% endfor %}
+                        {% if order.items.count > 2 %}
+                            <div class="sm">+ {{ order.items.count|add:"-2" }} more</div>
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ order.formatted_total }}</strong></td>
+                    <td><span class="tag mute">{{ order.payment_method }}</span></td>
+                    <td>
+                        <span class="tag {% if order.status == 'DELIVERED' %}good{% elif order.status == 'CANCELLED' %}bad{% elif order.status == 'PENDING' %}warn{% else %}mute{% endif %}">
+                            {{ order.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="sm">{{ order.placed_at|date:"j M, H:i" }}</td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        {% if order.next_status %}
+                        <form method="post" action="{% url 'dashboard:staff_order_status' order.reference %}" style="display:inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="status" value="{{ order.next_status }}">
+                            <input type="hidden" name="next" value="list">
+                            <button type="submit" class="btn" style="padding:6px 11px; font-size:12px;">{{ order.next_label }}</button>
+                        </form>
+                        {% endif %}
+                        <a class="ghost" href="{% url 'dashboard:staff_order_detail' order.reference %}" style="padding:6px 11px; font-size:12px;">Details</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="sm">No orders match the current filter.</p>
+    {% endif %}
+</div>
+{% endblock %}

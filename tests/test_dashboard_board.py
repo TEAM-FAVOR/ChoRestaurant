@@ -197,7 +197,11 @@ def test_advance_get_is_405(board_staff, make_order):
     assert call(board_views.advance_order, board_staff, "get", reference=make_order().reference).status_code == 405
 
 
-def test_service_missing_returns_503(board_staff, make_order):
+def test_service_missing_returns_503(board_staff, make_order, monkeypatch):
+    def unavailable(**kw):
+        raise ad.OrderServiceUnavailable("The order service is not available yet.")
+
+    monkeypatch.setattr(ad, "update_order_status", unavailable)
     assert advance(board_staff, make_order().reference).status_code == 503
 
 

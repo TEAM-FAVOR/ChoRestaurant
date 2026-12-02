@@ -1,0 +1,100 @@
+{% extends "admin/dashboard/base.html" %}
+
+{% block title %}Rider dispatch{% endblock %}
+{% block heading %}Rider dispatch{% endblock %}
+{% block subheading %}Assign ready orders to verified riders, monitor active deliveries, and manage rider availability.{% endblock %}
+
+{% block content %}
+<div class="grid" style="margin-bottom:20px;">
+    <div class="kpi"><span>Ready for pickup</span><b>{{ ready_orders|length }}</b></div>
+    <div class="kpi"><span>Active deliveries</span><b>{{ active_deliveries|length }}</b></div>
+    <div class="kpi"><span>Available riders</span><b>{{ available_riders|length }}</b></div>
+    <div class="kpi"><span>Total riders</span><b>{{ riders|length }}</b></div>
+</div>
+
+<div class="two" style="align-items:start;">
+    <div class="card">
+        <h2>Orders awaiting rider ({{ ready_orders|length }})</h2>
+        {% if ready_orders %}
+            <div style="display:grid; gap:14px;">
+                {% for order in ready_orders %}
+                <div style="padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--surface);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                        <a href="{% url 'dashboard:staff_order_detail' order.reference %}" style="font-weight:700; text-decoration:none;">{{ order.reference }}</a>
+                        <strong>{{ order.formatted_total }}</strong>
+                    </div>
+                    <div class="sm" style="margin-bottom:10px;">
+                        {{ order.customer.get_full_name|default:order.customer.username }}
+                        {% if order.delivery_line1 %} · {{ order.delivery_line1 }}{% endif %}
+                        {% if order.delivery_city %}, {{ order.delivery_city }}{% endif %}
+                    </div>
+                    <form method="post" action="{% url 'dashboard:staff_assign_rider' order.reference %}" style="display:flex; gap:8px; flex-wrap:wrap;">
+                        {% csrf_token %}
+                        <select name="rider_id" style="flex:1 1 180px; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--surface-soft); color:var(--text);">
+                            <option value="">Auto-assign nearest rider</option>
+                            {% for r in available_riders %}
+                                <option value="{{ r.pk }}">{{ r.user.get_full_name|default:r.user.username }} ({{ r.vehicle_type }})</option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn" style="padding:8px 14px; font-size:12px;">Dispatch</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="sm">No orders are currently waiting for a rider. Mark orders "Ready" on the Live Order Board to queue them here.</p>
+        {% endif %}
+    </div>
+
+    <div style="display:grid; gap:18px;">
+        <div class="card">
+            <h2>Active deliveries ({{ active_deliveries|length }})</h2>
+            {% if active_deliveries %}
+                {% for d in active_deliveries %}
+                <div class="row" style="align-items:center;">
+                    <div>
+                        <strong>{{ d.order_reference }}</strong>
+                        <div class="sm">
+                            Rider: {% if d.rider %}{{ d.rider.user.get_full_name|default:d.rider.user.username }}{% else %}Unassigned{% endif %}
+                            {% if d.eta_minutes %} · ETA {{ d.eta_minutes }} min{% endif %}
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="tag warn">{{ d.get_status_display }}</span>
+                        <a class="ghost" href="{% url 'delivery:customer-tracking' d.order_reference %}" style="padding:5px 10px; font-size:12px;">Track</a>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="sm">No active deliveries right now.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Rider roster ({{ riders|length }})</h2>
+            {% if riders %}
+                {% for r in riders %}
+                <div class="row" style="align-items:center;">
+                    <div>
+                        <strong>{{ r.user.get_full_name|default:r.user.username }}</strong>
+                        <div class="sm">{{ r.vehicle_type }} · {{ r.plate_number|default:"No plate" }}</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span class="tag {% if r.is_available %}good{% else %}mute{% endif %}">{% if r.is_available %}Available{% else %}Busy{% endif %}</span>
+                        <span class="tag {% if r.is_verified %}good{% else %}warn{% endif %}">{% if r.is_verified %}Verified{% else %}Unverified{% endif %}</span>
+                        <form method="post" action="{% url 'dashboard:staff_rider_verify' r.pk %}" style="margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" class="ghost" style="padding:5px 10px; font-size:12px;">
+                                {% if r.is_verified %}Revoke{% else %}Verify{% endif %}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p class="sm">No riders registered yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

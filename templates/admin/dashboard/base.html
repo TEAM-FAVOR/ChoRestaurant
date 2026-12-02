@@ -25,6 +25,9 @@
 <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></symbol>
 <symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+<symbol id="truck" viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></symbol>
+<symbol id="utensils" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3v18M16 3c2.5 0 4 2.5 4 6s-1.5 5-4 5"/></symbol>
 </defs>
 </svg>
 
@@ -44,7 +47,7 @@
     <nav class="sidebar-nav" aria-label="Main navigation">
         {% if user_role == "ADMIN" %}
         <a href="{% url 'dashboard:reports' %}" class="nav-link {% if active == 'reports' %}on{% endif %}">
-            <svg class="i"><use href="#home"/></svg><span>Overview & Reports</span>
+            <svg class="i"><use href="#home"/></svg><span>Overview &amp; Reports</span>
         </a>
         <a href="{% url 'dashboard:promos' %}" class="nav-link {% if active == 'promos' %}on{% endif %}">
             <svg class="i"><use href="#tag"/></svg><span>Promo codes</span>
@@ -55,12 +58,22 @@
         <a href="{% url 'dashboard:reviews' %}" class="nav-link {% if active == 'reviews' %}on{% endif %}">
             <svg class="i"><use href="#star"/></svg><span>Customer reviews</span>
         </a>
+        <div class="sidebar-label" style="margin-top:14px;">OPERATIONS</div>
         {% endif %}
         <a href="{% url 'dashboard:staff_home' %}" class="nav-link {% if active == 'staff' %}on{% endif %}">
             <svg class="i"><use href="#clock"/></svg><span>Today's activity</span>
         </a>
         <a href="{% url 'dashboard:orders-board' %}" class="nav-link {% if active == 'board' %}on{% endif %}">
             <svg class="i"><use href="#bars"/></svg><span>Live order board</span>
+        </a>
+        <a href="{% url 'dashboard:staff_orders' %}" class="nav-link {% if active == 'staff_orders' %}on{% endif %}">
+            <svg class="i"><use href="#list"/></svg><span>Order management</span>
+        </a>
+        <a href="{% url 'dashboard:staff_dispatch' %}" class="nav-link {% if active == 'staff_dispatch' %}on{% endif %}">
+            <svg class="i"><use href="#truck"/></svg><span>Rider dispatch</span>
+        </a>
+        <a href="{% url 'dashboard:staff_menu' %}" class="nav-link {% if active == 'staff_menu' %}on{% endif %}">
+            <svg class="i"><use href="#utensils"/></svg><span>Menu &amp; availability</span>
         </a>
     </nav>
 

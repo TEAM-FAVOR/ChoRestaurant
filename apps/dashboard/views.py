@@ -35,11 +35,50 @@ def home(request):
 # ----- staff ------------------------------------------------------------------
 @role_required(*STAFF)
 def staff_home(request):
+    from apps.accounts.models import RiderProfile
+    from apps.delivery.models import Delivery
+    from apps.menu.models import FoodItem
+    from apps.orders.models import Order, OrderStatus
+
     today = timezone.localdate()
     rows = selectors.load_orders(today, today)
-    return render(request, "staff/home.html", _ctx(
-        request, "staff", today=today, summary=selectors.revenue_summary(rows),
-        statuses=selectors.status_breakdown(rows), mock=selectors.using_mock()))
+
+    active_kitchen_count = Order.objects.filter(
+        status__in=(OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.PREPARING)
+    ).count()
+    assigned_refs = set(Delivery.objects.values_list("order_reference", flat=True))
+    awaiting_dispatch_count = (
+        Order.objects.filter(status=OrderStatus.READY_FOR_PICKUP)
+        .exclude(reference__in=assigned_refs)
+        .count()
+    )
+    available_riders_count = RiderProfile.objects.filter(
+        is_available=True, is_verified=True, user__is_active=True
+    ).count()
+    sold_out_items_count = FoodItem.objects.filter(is_available=False).count()
+    recent_orders = list(
+        Order.objects.select_related("customer")
+        .exclude(status__in=(OrderStatus.DELIVERED, OrderStatus.CANCELLED))
+        .order_by("placed_at")[:8]
+    )
+
+    return render(
+        request,
+        "staff/home.html",
+        _ctx(
+            request,
+            "staff",
+            today=today,
+            summary=selectors.revenue_summary(rows),
+            statuses=selectors.status_breakdown(rows),
+            mock=selectors.using_mock(),
+            active_kitchen_count=active_kitchen_count,
+            awaiting_dispatch_count=awaiting_dispatch_count,
+            available_riders_count=available_riders_count,
+            sold_out_items_count=sold_out_items_count,
+            recent_orders=recent_orders,
+        ),
+    )
 
 
 # ----- reports ----------------------------------------------------------------

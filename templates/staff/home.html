@@ -1,14 +1,58 @@
 {% extends "admin/dashboard/base.html" %}
-{% block title %}Today{% endblock %}
-{% block heading %}Today{% endblock %}
+{% block title %}Today's activity{% endblock %}
+{% block heading %}Today's activity{% endblock %}
+{% block subheading %}Live kitchen queue, dispatch readiness, and quick shortcuts for today's shift ({{ today|date:"j M Y" }}).{% endblock %}
+
 {% block content %}
-{% if mock %}<div class="note">Showing sample data. The live order board arrives with Dev 3's order services.</div>{% endif %}
-<div class="grid">
-  <div class="kpi"><span>Orders today</span><b>{{ summary.orders }}</b></div>
-  <div class="kpi"><span>Delivered</span><b>{{ summary.delivered }}</b></div>
-  <div class="kpi"><span>Cancelled</span><b>{{ summary.cancelled }}</b></div>
+{% if mock %}<div class="note">Showing sample data while mock mode is enabled.</div>{% endif %}
+
+<div class="grid" style="margin-bottom:20px;">
+    <div class="kpi"><span>Orders today</span><b>{{ summary.orders }}</b></div>
+    <div class="kpi"><span>Active in kitchen</span><b>{{ active_kitchen_count }}</b></div>
+    <div class="kpi"><span>Awaiting rider</span><b>{{ awaiting_dispatch_count }}</b></div>
+    <div class="kpi"><span>Available riders</span><b>{{ available_riders_count }}</b></div>
 </div>
-<div class="card"><h2>By status</h2>
-  {% for s, n in statuses %}<div class="row"><span>{{ s }}</span><b>{{ n }}</b></div>{% empty %}<p class="sm">No orders yet today.</p>{% endfor %}
+
+<div class="two" style="align-items:start;">
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h2 style="margin:0;">Active order queue</h2>
+            <a class="ghost" href="{% url 'dashboard:orders-board' %}">Live board →</a>
+        </div>
+        {% if recent_orders %}
+            {% for order in recent_orders %}
+            <div class="row" style="align-items:center;">
+                <div>
+                    <a href="{% url 'dashboard:staff_order_detail' order.reference %}" style="font-weight:700; text-decoration:none;">{{ order.reference }}</a>
+                    <div class="sm">{{ order.customer.get_full_name|default:order.customer.username }} · {{ order.formatted_total }}</div>
+                </div>
+                <span class="tag {% if order.status == 'PENDING' %}warn{% else %}mute{% endif %}">{{ order.get_status_display }}</span>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p class="sm">All clear — no active orders waiting right now.</p>
+        {% endif %}
+    </div>
+
+    <div style="display:grid; gap:18px;">
+        <div class="card">
+            <h2>Quick actions</h2>
+            <div style="display:grid; gap:10px;">
+                <a class="btn" href="{% url 'dashboard:orders-board' %}" style="text-align:center; text-decoration:none;">Open Live Order Board</a>
+                <a class="ghost" href="{% url 'dashboard:staff_orders' %}" style="text-align:center;">Manage All Orders</a>
+                <a class="ghost" href="{% url 'dashboard:staff_dispatch' %}" style="text-align:center;">Rider Dispatch ({{ awaiting_dispatch_count }} ready)</a>
+                <a class="ghost" href="{% url 'dashboard:staff_menu' %}" style="text-align:center;">Menu &amp; Availability ({{ sold_out_items_count }} sold out)</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Today by status</h2>
+            {% for s, n in statuses %}
+                <div class="row"><span>{{ s }}</span><b>{{ n }}</b></div>
+            {% empty %}
+                <p class="sm">No orders yet today.</p>
+            {% endfor %}
+        </div>
+    </div>
 </div>
 {% endblock %}

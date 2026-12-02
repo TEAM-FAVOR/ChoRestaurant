@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import api_views, board_views, views
+from . import api_views, board_views, staff_views, views
 
 app_name = "dashboard"
 
@@ -25,5 +25,16 @@ urlpatterns = [
     path("api/orders/board/", board_views.board_feed, name="orders-board-feed"),
     path("api/orders/<str:reference>/advance/", board_views.advance_order, name="orders-advance"),
     path("staff/", views.staff_home, name="staff_home"),
+    path("staff/orders/", staff_views.staff_orders, name="staff_orders"),
+    path("staff/orders/<str:reference>/", staff_views.staff_order_detail, name="staff_order_detail"),
+    path("staff/orders/<str:reference>/status/", staff_views.staff_order_status, name="staff_order_status"),
+    path("staff/dispatch/", staff_views.staff_dispatch, name="staff_dispatch"),
+    path("staff/dispatch/<str:reference>/assign/", staff_views.staff_assign_rider, name="staff_assign_rider"),
+    path("staff/dispatch/riders/<int:pk>/verify/", staff_views.staff_rider_verify, name="staff_rider_verify"),
+    path("staff/menu/", staff_views.staff_menu, name="staff_menu"),
+    path("staff/menu/items/new/", staff_views.staff_item_create, name="staff_item_create"),
+    path("staff/menu/items/<int:pk>/edit/", staff_views.staff_item_edit, name="staff_item_edit"),
+    path("staff/menu/items/<int:pk>/toggle/", staff_views.staff_item_toggle, name="staff_item_toggle"),
+    path("staff/menu/categories/new/", staff_views.staff_category_create, name="staff_category_create"),
     path("profile/", views.profile, name="profile"),
 ]
