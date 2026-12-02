@@ -71,6 +71,16 @@ def _role_home_url(user: User) -> str:
     return reverse("home")
 
 
+def _next_allowed_for_user(user: User, next_url: str) -> bool:
+    if not next_url:
+        return False
+    if next_url.startswith("/dashboard") or next_url.startswith("/admin"):
+        return False
+    if next_url.startswith("/delivery/rider") and user.role != UserRole.RIDER:
+        return False
+    return True
+
+
 @require_GET
 def google_login_start(request: HttpRequest) -> HttpResponse:
     if not is_google_oauth_configured():
@@ -245,4 +255,4 @@ def google_login_callback(request: HttpRequest) -> HttpResponse:
     else:
         messages.success(request, f"Welcome back, {user.first_name or user.username}!")
 
-    return redirect(next_url or _role_home_url(user))
+    return redirect(next_url if _next_allowed_for_user(user, next_url) else _role_home_url(user))

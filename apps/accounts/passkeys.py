@@ -443,7 +443,13 @@ def passkey_login_verify(request: HttpRequest) -> JsonResponse:
         merge_guest_cart_into_user_cart(guest_session_key, user)
 
     next_candidate = str(body.get("next") or "").strip()
-    if next_candidate and url_has_allowed_host_and_scheme(
+    next_allowed = (
+        bool(next_candidate)
+        and not next_candidate.startswith("/dashboard")
+        and not next_candidate.startswith("/admin")
+        and (not next_candidate.startswith("/delivery/rider") or user.role == UserRole.RIDER)
+    )
+    if next_allowed and url_has_allowed_host_and_scheme(
         next_candidate,
         allowed_hosts={request.get_host()},
         require_https=request.is_secure(),

@@ -40,6 +40,22 @@ def _safe_next_url(request: HttpRequest) -> str:
     return ""
 
 
+def _next_allowed_for_user(user, next_url: str) -> bool:
+    if not next_url:
+        return False
+    role = (getattr(user, "role", "") or "").upper()
+    is_staff_or_admin = (
+        role in ("ADMIN", "STAFF")
+        or getattr(user, "is_superuser", False)
+        or getattr(user, "is_staff", False)
+    )
+    if next_url.startswith("/dashboard") or next_url.startswith("/admin"):
+        return is_staff_or_admin
+    if next_url.startswith("/delivery/rider"):
+        return role == "RIDER" or is_staff_or_admin
+    return True
+
+
 def _default_login_redirect(user):
     role = (getattr(user, "role", "") or "").upper()
     if role in ("ADMIN", "STAFF") or getattr(user, "is_superuser", False) or getattr(user, "is_staff", False):
@@ -137,7 +153,9 @@ def login_view(request: HttpRequest) -> HttpResponse:
     next_url = _safe_next_url(request)
 
     if request.user.is_authenticated:
-        return redirect(next_url) if next_url else _default_login_redirect(request.user)
+        if next_url and _next_allowed_for_user(request.user, next_url):
+            return redirect(next_url)
+        return _default_login_redirect(request.user)
 
     form = EmailOrUsernameLoginForm(request, data=request.POST or None)
     status_code = 200
@@ -149,7 +167,7 @@ def login_view(request: HttpRequest) -> HttpResponse:
             from apps.orders.views import merge_guest_cart_into_user_cart
 
             merge_guest_cart_into_user_cart(guest_session_key, user)
-            if next_url:
+            if next_url and _next_allowed_for_user(user, next_url):
                 return redirect(next_url)
             return _default_login_redirect(user)
         status_code = 401

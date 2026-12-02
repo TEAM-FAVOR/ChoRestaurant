@@ -131,6 +131,18 @@ class GoogleOAuthFlowTests(TestCase):
         self.assertEqual(cb.status_code, 302)
         self.assertEqual(cb["Location"], reverse("accounts:login"))
 
+    @patch("apps.accounts.google_auth.requests.get")
+    @patch("apps.accounts.google_auth.requests.post")
+    def test_customer_google_login_ignores_staff_dashboard_next_url(self, mock_post, mock_get):
+        start = self.client.get(reverse("accounts:google-login") + "?role=CUSTOMER&next=/dashboard/")
+        self.assertEqual(start.status_code, 302)
+        state = self.client.session["google_oauth_state"]
+
+        self._mock_google_exchange(mock_post, mock_get, sub="sub-cust-dash", email="cust.dash@gmail.com")
+        cb = self.client.get(reverse("accounts:google-callback"), {"code": "auth-code-4", "state": state})
+        self.assertEqual(cb.status_code, 302)
+        self.assertEqual(cb["Location"], reverse("home"))
+
 
 class WebAuthnPasskeyTests(TestCase):
     def setUp(self):
