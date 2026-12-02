@@ -28,6 +28,7 @@
 <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
 <symbol id="truck" viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></symbol>
 <symbol id="utensils" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3v18M16 3c2.5 0 4 2.5 4 6s-1.5 5-4 5"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M16.5 14.5c2.7.4 5 2.3 5 5.5"/></symbol>
 </defs>
 </svg>
 
@@ -57,6 +58,9 @@
         </a>
         <a href="{% url 'dashboard:reviews' %}" class="nav-link {% if active == 'reviews' %}on{% endif %}">
             <svg class="i"><use href="#star"/></svg><span>Customer reviews</span>
+        </a>
+        <a href="{% url 'dashboard:team_list' %}" class="nav-link {% if active == 'team' %}on{% endif %}">
+            <svg class="i"><use href="#users"/></svg><span>Team &amp; staff</span>
         </a>
         <div class="sidebar-label" style="margin-top:14px;">OPERATIONS</div>
         {% endif %}

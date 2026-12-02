@@ -7,7 +7,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps import dev5_adapter as adapter
-from apps.accounts.forms import UserProfileUpdateForm
+from apps.accounts.forms import StaffCreationForm, UserProfileUpdateForm
+from apps.accounts.models import RiderProfile, User, UserRole
 from apps.core.permissions import role_required
 from apps.promotions.models import Campaign, PromoCode
 from apps.reviews import services as review_services
@@ -210,6 +211,68 @@ def review_restore(request, pk):
     review_services.restore_review(review=get_object_or_404(Review, pk=pk))
     messages.success(request, "Review restored.")
     return redirect("dashboard:reviews")
+
+
+# ----- admin: team & staff management -----------------------------------------
+@role_required(*ADMIN)
+def team_list(request):
+    members = list(
+        User.objects.filter(role__in=(UserRole.STAFF, UserRole.ADMIN)).order_by("role", "username")
+    )
+    staff_count = sum(1 for m in members if m.role == UserRole.STAFF)
+    admin_count = sum(1 for m in members if m.role == UserRole.ADMIN)
+    active_count = sum(1 for m in members if m.is_active)
+    pending_riders = RiderProfile.objects.filter(is_verified=False, user__is_active=True).count()
+    return render(
+        request,
+        "admin/dashboard/team_list.html",
+        _ctx(
+            request,
+            "team",
+            members=members,
+            staff_count=staff_count,
+            admin_count=admin_count,
+            active_count=active_count,
+            pending_riders=pending_riders,
+        ),
+    )
+
+
+@role_required(*ADMIN)
+def staff_create(request):
+    form = StaffCreationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        member = form.save()
+        messages.success(
+            request,
+            f"Created {member.get_role_display()} account for {member.username}.",
+        )
+        return redirect("dashboard:team_list")
+    return render(
+        request,
+        "admin/dashboard/form.html",
+        _ctx(
+            request,
+            "team",
+            form=form,
+            title="Add staff member",
+            back=reverse("dashboard:team_list"),
+        ),
+    )
+
+
+@role_required(*ADMIN)
+@require_POST
+def staff_toggle(request, pk):
+    member = get_object_or_404(User, pk=pk, role__in=(UserRole.STAFF, UserRole.ADMIN))
+    if member.pk == request.user.pk:
+        messages.error(request, "You cannot deactivate your own administrator account.")
+        return redirect("dashboard:team_list")
+    member.is_active = not member.is_active
+    member.save(update_fields=["is_active"])
+    state = "active" if member.is_active else "inactive"
+    messages.success(request, f"{member.username} is now {state}.")
+    return redirect("dashboard:team_list")
 
 
 # ----- admin / staff profile --------------------------------------------------

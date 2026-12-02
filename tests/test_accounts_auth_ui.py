@@ -143,3 +143,100 @@ def test_admin_profile_stays_inside_dashboard_without_customer_addresses(client,
 
     client.force_login(user)
     assert client.get(reverse("dashboard:profile")).status_code == 403
+
+
+def test_rider_self_registration_creates_unverified_rider_and_opens_dashboard(client):
+    from apps.accounts.models import RiderProfile, User, UserRole
+
+    get_resp = client.get(reverse("accounts:register-rider"))
+    assert get_resp.status_code == 200
+    assert "accounts/register_rider.html" in [t.name for t in get_resp.templates]
+
+    post_resp = client.post(
+        reverse("accounts:register-rider"),
+        {
+            "first_name": "Yaw",
+            "last_name": "Mensah",
+            "username": "rider_yaw",
+            "email": "yaw.rider@example.com",
+            "phone": "+233241234567",
+            "vehicle_type": "MOTORCYCLE",
+            "plate_number": "wr-7788-26",
+            "location_consent": "on",
+            "password1": "StrongRider123!",
+            "password2": "StrongRider123!",
+        },
+    )
+    assert post_resp.status_code == 302
+    assert post_resp["Location"] == reverse("delivery:rider-dashboard")
+
+    rider_user = User.objects.get(username="rider_yaw")
+    assert rider_user.role == UserRole.RIDER
+    profile = RiderProfile.objects.get(user=rider_user)
+    assert profile.vehicle_type == "MOTORCYCLE"
+    assert profile.plate_number == "WR-7788-26"
+    assert profile.location_consent is True
+    assert profile.is_verified is False
+
+    dash = client.get(reverse("delivery:rider-dashboard"))
+    assert dash.status_code == 200
+    assert b"Verification pending" in dash.content
+
+
+def test_admin_only_can_add_and_toggle_staff_members(client, admin_user, staff, user, rider):
+    from apps.accounts.models import User, UserRole
+
+    for url_name in ("dashboard:team_list", "dashboard:staff_create"):
+        client.logout()
+        url = reverse(url_name)
+        assert client.get(url).status_code == 302
+        for forbidden_user in (user, rider, staff):
+            client.force_login(forbidden_user)
+            assert client.get(url).status_code == 403
+
+    client.force_login(admin_user)
+    assert client.get(reverse("dashboard:team_list")).status_code == 200
+    assert client.get(reverse("dashboard:staff_create")).status_code == 200
+
+    create_resp = client.post(
+        reverse("dashboard:staff_create"),
+        {
+            "username": "chef_kojo",
+            "email": "kojo@chorestaurant.com",
+            "first_name": "Kojo",
+            "last_name": "Appiah",
+            "phone": "+233240009900",
+            "role": UserRole.STAFF,
+            "password1": "KitchenPass123!",
+            "password2": "KitchenPass123!",
+        },
+    )
+    assert create_resp.status_code == 302
+    assert create_resp["Location"] == reverse("dashboard:team_list")
+
+    created_staff = User.objects.get(username="chef_kojo")
+    assert created_staff.role == UserRole.STAFF
+    assert created_staff.is_active is True
+
+    # Admin cannot deactivate themselves
+    client.post(reverse("dashboard:staff_toggle", args=[admin_user.pk]))
+    admin_user.refresh_from_db()
+    assert admin_user.is_active is True
+
+    # Admin can deactivate & reactivate another staff member
+    client.post(reverse("dashboard:staff_toggle", args=[created_staff.pk]))
+    created_staff.refresh_from_db()
+    assert created_staff.is_active is False
+
+    client.post(reverse("dashboard:staff_toggle", args=[created_staff.pk]))
+    created_staff.refresh_from_db()
+    assert created_staff.is_active is True
+
+    # Newly created staff member can log in and is redirected to dashboard
+    client.post(reverse("accounts:logout"))
+    login_resp = client.post(
+        reverse("accounts:login"),
+        {"identifier": "chef_kojo", "password": "KitchenPass123!"},
+    )
+    assert login_resp.status_code == 302
+    assert login_resp["Location"] == reverse("dashboard:home")

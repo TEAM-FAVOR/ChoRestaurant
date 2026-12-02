@@ -16,6 +16,7 @@ from .forms import (
     CustomerNotificationPreferencesForm,
     CustomerRegistrationForm,
     EmailOrUsernameLoginForm,
+    RiderRegistrationForm,
     UserProfileUpdateForm,
 )
 from .models import Address, CustomerProfile
@@ -75,6 +76,35 @@ def register_view(request: HttpRequest) -> HttpResponse:
         return JsonResponse(payload, status=status_code)
 
     return render(request, "accounts/register.html", {"form": form}, status=status_code)
+
+
+@require_http_methods(["GET", "POST"])
+def register_rider_view(request: HttpRequest) -> HttpResponse:
+    if request.user.is_authenticated:
+        return _default_login_redirect(request.user)
+
+    form = RiderRegistrationForm(request.POST or None)
+    status_code = 200
+    if request.method == "POST":
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(
+                request,
+                "Rider account created! Your profile is awaiting quick verification by restaurant staff.",
+            )
+            return redirect("delivery:rider-dashboard")
+        status_code = 400
+
+    if _wants_json(request):
+        payload = (
+            {"view": "register_rider", "errors": form.errors}
+            if status_code == 400
+            else {"view": "register_rider", "fields": list(form.fields.keys())}
+        )
+        return JsonResponse(payload, status=status_code)
+
+    return render(request, "accounts/register_rider.html", {"form": form}, status=status_code)
 
 
 @require_http_methods(["GET", "POST"])
