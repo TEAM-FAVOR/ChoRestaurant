@@ -83,17 +83,16 @@ echo     RIDER    : rider_kofi    / RiderPass123!
 echo     CUSTOMER : customer_akua / CustomerPass123!
 echo.
 echo   Key URLs:
-echo     Home / Portal     : http://127.0.0.1:8000/
-echo     Menu Catalog      : http://127.0.0.1:8000/menu/
-echo     Admin Dashboard   : http://127.0.0.1:8000/dashboard/
+echo     Admin Dashboard   : http://127.0.0.1:8000/dashboard/  ^(launches automatically^)
 echo     Live Order Board  : http://127.0.0.1:8000/dashboard/orders/board/
 echo     Rider Dashboard   : http://127.0.0.1:8000/delivery/rider/
+echo     Menu Catalog      : http://127.0.0.1:8000/menu/
 echo     Django Admin      : http://127.0.0.1:8000/admin/
 echo     REST API Root     : http://127.0.0.1:8000/api/
 echo ============================================================================
 echo.
-echo [5/5] Launching browser and starting ASGI/Daphne server at http://127.0.0.1:8000/ ...
-start "" "http://127.0.0.1:8000/"
+echo [5/5] Starting ASGI/Daphne server and opening Cho Restaurant Dashboard...
+start "" /b cmd /c "timeout /t 2 /nobreak >nul && start http://127.0.0.1:8000/dashboard/"
 ".venv\Scripts\python.exe" manage.py runserver 127.0.0.1:8000
 
 pause

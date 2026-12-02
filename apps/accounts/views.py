@@ -14,6 +14,7 @@ from django.template import TemplateDoesNotExist
 from django.template.loader import select_template
 from django.urls import reverse
 from django.utils.html import escape
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 
 from .forms import (
@@ -52,10 +53,11 @@ def _wrap_html(title: str, body_html: str) -> str:
 <body>
     <div class="box">
         <div class="nav">
-            <a href="/">← Foundation Home</a>
+            <a href="/dashboard/">Dashboard</a>
+            <a href="/dashboard/orders/board/">Live Orders</a>
+            <a href="/delivery/rider/">Rider</a>
             <a href="/menu/">Menu</a>
             <a href="/accounts/profile/">Profile</a>
-            <a href="/accounts/addresses/">Addresses</a>
             <a href="/admin/">Django Admin</a>
         </div>
         {body_html}
@@ -118,10 +120,25 @@ def register_view(request: HttpRequest) -> HttpResponse:
     )
 
 
+def _default_login_redirect(user):
+    role = (getattr(user, "role", "") or "").upper()
+    if role in ("ADMIN", "STAFF") or getattr(user, "is_superuser", False) or getattr(user, "is_staff", False):
+        return redirect("dashboard:home")
+    if role == "RIDER":
+        return redirect("delivery:rider-dashboard")
+    return redirect("accounts:profile")
+
+
 @require_http_methods(["GET", "POST"])
 def login_view(request: HttpRequest) -> HttpResponse:
+    next_url = request.GET.get("next") or request.POST.get("next") or ""
+    if next_url and not url_has_allowed_host_and_scheme(
+        next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        next_url = ""
+
     if request.user.is_authenticated:
-        return redirect("accounts:profile")
+        return redirect(next_url) if next_url else _default_login_redirect(request.user)
 
     form = EmailOrUsernameLoginForm(request, data=request.POST or None)
     status_code = 200
@@ -129,22 +146,23 @@ def login_view(request: HttpRequest) -> HttpResponse:
         if form.is_valid():
             user = form.get_user()
             login(request, user)
-            next_url = request.GET.get("next") or request.POST.get("next")
             if next_url:
                 return redirect(next_url)
-            return redirect("accounts:profile")
+            return _default_login_redirect(user)
         status_code = 401
 
     csrf_token = get_token(request)
+    next_input = f'<input type="hidden" name="next" value="{escape(next_url)}">' if next_url else ""
     body = f"""
         <h2>Sign In</h2>
         <form method="post">
             <input type="hidden" name="csrfmiddlewaretoken" value="{csrf_token}">
+            {next_input}
             {form.as_p()}
             <button type="submit">Sign In</button>
         </form>
         <p style="font-size:0.85rem; color:#94a3b8;">
-            Demo credentials: <code>customer_akua</code> / <code>CustomerPass123!</code> or <code>admin_cho</code> / <code>AdminPass123!</code>
+            Demo credentials: <code>admin_cho</code> / <code>AdminPass123!</code> (Admin), <code>staff_ama</code> / <code>StaffPass123!</code> (Staff), <code>rider_kofi</code> / <code>RiderPass123!</code> (Rider), <code>customer_akua</code> / <code>CustomerPass123!</code> (Customer)
         </p>
     """
     return _render_or_fallback(
