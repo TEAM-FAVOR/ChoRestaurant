@@ -9,9 +9,11 @@
 <link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
 <link rel="stylesheet" href="{% static 'css/admin/glass-system.css' %}">
 <link rel="stylesheet" href="{% static 'css/shared/auth.css' %}">
+<link rel="stylesheet" href="{% static 'css/shared/food-backdrop.css' %}">
 {% block extra_css %}{% endblock %}
 </head>
 <body>
+{% include "partials/food_backdrop.html" %}
 
 <svg class="icon-library" aria-hidden="true">
 <defs>

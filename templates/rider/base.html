@@ -7,8 +7,10 @@
   <title>{% block title %}Cho Restaurant | Delivery{% endblock %}</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="{% static 'css/rider/rider.css' %}">
+  <link rel="stylesheet" href="{% static 'css/shared/food-backdrop.css' %}">
 </head>
 <body>
+  {% include "partials/food_backdrop.html" %}
   <header class="topbar">
     <a class="brand" href="{% url 'delivery:rider-dashboard' %}">Cho Restaurant</a>
     <nav>
