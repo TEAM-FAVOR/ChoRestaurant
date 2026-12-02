@@ -73,6 +73,7 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
+".venv\Scripts\python.exe" -c "import os, django; os.environ.setdefault('DJANGO_SETTINGS_MODULE','config.settings.dev'); django.setup(); from django.contrib.sessions.models import Session; Session.objects.all().delete()"
 
 echo.
 echo ============================================================================
@@ -83,17 +84,18 @@ echo     RIDER    : rider_kofi    / RiderPass123!
 echo     CUSTOMER : customer_akua / CustomerPass123!
 echo.
 echo   Key URLs:
-echo     Customer Storefront : http://127.0.0.1:8000/
-echo     Admin Dashboard     : http://127.0.0.1:8000/dashboard/  ^(launches automatically^)
-echo     Live Order Board    : http://127.0.0.1:8000/dashboard/orders/board/
-echo     Rider Dashboard     : http://127.0.0.1:8000/delivery/rider/
-echo     Menu Catalog        : http://127.0.0.1:8000/menu/
-echo     Django Admin        : http://127.0.0.1:8000/admin/
-echo     REST API Root       : http://127.0.0.1:8000/api/
+echo     Sign In Portal      : http://localhost:8000/accounts/login/  ^(launches automatically^)
+echo     Customer Storefront : http://localhost:8000/
+echo     Admin Dashboard     : http://localhost:8000/dashboard/
+echo     Live Order Board    : http://localhost:8000/dashboard/orders/board/
+echo     Rider Dashboard     : http://localhost:8000/delivery/rider/
+echo     Menu Catalog        : http://localhost:8000/menu/
+echo     Django Admin        : http://localhost:8000/admin/
+echo     REST API Root       : http://localhost:8000/api/
 echo ============================================================================
 echo.
-echo [5/5] Starting ASGI/Daphne server and opening Cho Restaurant Dashboard...
-start "" /b cmd /c "timeout /t 2 /nobreak >nul && start http://127.0.0.1:8000/dashboard/"
+echo [5/5] Starting ASGI/Daphne server and opening Cho Restaurant Sign In...
+start "" /b cmd /c "timeout /t 2 /nobreak >nul && start http://localhost:8000/accounts/login/"
 ".venv\Scripts\python.exe" manage.py runserver 127.0.0.1:8000
 
 pause
