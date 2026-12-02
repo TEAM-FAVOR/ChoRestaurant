@@ -66,7 +66,7 @@ class CoreUtilitiesAndConfigTests(TestCase):
         self.assertEqual(settings_obj.currency, "GHS")
         self.assertEqual(settings_obj.delivery_fee_mode, DeliveryFeeMode.DISTANCE)
 
-        route_near = MapsFacade.evaluate_destination(5.573100, -0.196900)
+        route_near = MapsFacade.evaluate_destination(4.918200, -1.794500)
         self.assertTrue(route_near.within_delivery_radius)
         self.assertGreater(route_near.distance_km, Decimal("0.00"))
         self.assertGreaterEqual(route_near.estimated_travel_minutes, 5)

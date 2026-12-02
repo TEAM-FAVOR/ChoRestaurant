@@ -10,7 +10,12 @@
   const trackUrl = panel.dataset.trackUrl;
   const geoapifyKey = (panel.dataset.geoapifyKey || "").trim();
   const fallbackUrl = mode === "rider" ? detailUrl : trackUrl;
-  const restaurant = { lat: 5.603717, lng: -0.186964 };
+  const rawRestLat = Number(panel.dataset.restaurantLat);
+  const rawRestLng = Number(panel.dataset.restaurantLng);
+  const restaurant = {
+    lat: Number.isFinite(rawRestLat) && panel.dataset.restaurantLat ? rawRestLat : 4.9016,
+    lng: Number.isFinite(rawRestLng) && panel.dataset.restaurantLng ? rawRestLng : -1.7831,
+  };
 
   const map = L.map("delivery-map", { zoomControl: true }).setView([restaurant.lat, restaurant.lng], 13);
 
@@ -183,10 +188,13 @@
 
   async function geocodeDestinationIfMissing() {
     if (destinationMarker || !geoapifyKey) return;
-    const address = (panel.dataset.destinationAddress || "").trim();
-    if (!address) return;
+    const rawAddress = (panel.dataset.destinationAddress || "").trim();
+    if (!rawAddress) return;
+    const cleaned = rawAddress
+      .replace(/,?\s*Greater\s+(Accra|Takoradi)/gi, ", Western Region")
+      .trim();
     try {
-      const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(address)}&filter=countrycode:gh&limit=1&format=json&apiKey=${encodeURIComponent(geoapifyKey)}`;
+      const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(cleaned)}&filter=countrycode:gh&bias=proximity:${restaurant.lng},${restaurant.lat}&limit=1&format=json&apiKey=${encodeURIComponent(geoapifyKey)}`;
       const res = await fetch(url);
       if (!res.ok) return;
       const json = await res.json();

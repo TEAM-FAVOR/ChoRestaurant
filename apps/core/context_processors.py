@@ -24,13 +24,29 @@ def _cart_item_count(request) -> int:
         return 0
 
 
+def _restaurant_origin() -> tuple[str, str]:
+    try:
+        from apps.core.models import RestaurantSettings
+
+        cfg = RestaurantSettings.get_solo()
+        return str(cfg.origin_latitude), str(cfg.origin_longitude)
+    except Exception:
+        return (
+            str(getattr(settings, "RESTAURANT_LATITUDE", "4.901600")),
+            str(getattr(settings, "RESTAURANT_LONGITUDE", "-1.783100")),
+        )
+
+
 def restaurant_context(request) -> dict:
     user = getattr(request, "user", None)
     is_auth = bool(user and getattr(user, "is_authenticated", False))
     user_role = getattr(user, "role", None) if is_auth else None
+    rest_lat, rest_lng = _restaurant_origin()
 
     return {
         "RESTAURANT_NAME": getattr(settings, "RESTAURANT_NAME", "Cho Restaurant"),
+        "RESTAURANT_LATITUDE": rest_lat,
+        "RESTAURANT_LONGITUDE": rest_lng,
         "DEFAULT_COUNTRY": getattr(settings, "DEFAULT_COUNTRY", "Ghana"),
         "DEFAULT_CURRENCY": getattr(settings, "DEFAULT_CURRENCY", "GHS"),
         "CURRENCY_SYMBOL": getattr(settings, "CURRENCY_SYMBOL", "GH₵"),

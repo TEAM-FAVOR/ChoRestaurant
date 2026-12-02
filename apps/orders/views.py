@@ -308,7 +308,7 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
                         selected_address.city if selected_address else form_values["delivery_city"] or "Takoradi"
                     ),
                     delivery_state=(
-                        selected_address.state if selected_address else "Greater Takoradi"
+                        selected_address.state if selected_address else "Western Region"
                     ),
                     notes=form_values["notes"] or None,
                     needs_manual_review=needs_manual_review,

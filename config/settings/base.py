@@ -195,8 +195,8 @@ CURRENCY_SYMBOL = os.environ.get("CURRENCY_SYMBOL", "GH₵")
 # Restaurant & Delivery Fee Defaults (Used by Core, Orders & Dashboard)
 # -----------------------------------------------------------------------------
 RESTAURANT_NAME = os.environ.get("RESTAURANT_NAME", "Cho Restaurant")
-RESTAURANT_LATITUDE = Decimal(os.environ.get("RESTAURANT_LATITUDE", "5.603717"))
-RESTAURANT_LONGITUDE = Decimal(os.environ.get("RESTAURANT_LONGITUDE", "-0.186964"))
+RESTAURANT_LATITUDE = Decimal(os.environ.get("RESTAURANT_LATITUDE", "4.901600"))
+RESTAURANT_LONGITUDE = Decimal(os.environ.get("RESTAURANT_LONGITUDE", "-1.783100"))
 
 DELIVERY_FEE_MODE = os.environ.get("DELIVERY_FEE_MODE", "DISTANCE")
 FLAT_DELIVERY_FEE = Decimal(os.environ.get("FLAT_DELIVERY_FEE", "15.00"))
