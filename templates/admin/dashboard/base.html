@@ -62,7 +62,7 @@
     </nav>
 
     <div class="sidebar-bottom">
-        <a class="sidebar-profile" href="{% url 'accounts:profile' %}" style="text-decoration:none; color:inherit;">
+        <a class="sidebar-profile {% if active == 'profile' %}on{% endif %}" href="{% url 'dashboard:profile' %}" style="text-decoration:none; color:inherit;">
             <div class="profile-avatar">{{ user.get_username|first|upper }}</div>
             <div class="profile-copy">
                 <strong>{{ user.get_username }}</strong>
@@ -82,7 +82,7 @@
         <div class="page-heading">
             <div class="eyebrow">RESTAURANT MANAGEMENT</div>
             <h1>{% block heading %}Dashboard{% endblock %}</h1>
-            <p>Monitor your restaurant operations and performance.</p>
+            <p>{% block subheading %}Monitor your restaurant operations and performance.{% endblock %}</p>
         </div>
 
         <div class="topbar-actions">

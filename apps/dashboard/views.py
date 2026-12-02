@@ -1,10 +1,13 @@
 from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps import dev5_adapter as adapter
+from apps.accounts.forms import UserProfileUpdateForm
 from apps.core.permissions import role_required
 from apps.promotions.models import Campaign, PromoCode
 from apps.reviews import services as review_services
@@ -168,3 +171,40 @@ def review_restore(request, pk):
     review_services.restore_review(review=get_object_or_404(Review, pk=pk))
     messages.success(request, "Review restored.")
     return redirect("dashboard:reviews")
+
+
+# ----- admin / staff profile --------------------------------------------------
+@role_required(*STAFF)
+def profile(request):
+    user = request.user
+    action = request.POST.get("action", "") if request.method == "POST" else ""
+    profile_form = UserProfileUpdateForm(
+        request.POST if action == "update_profile" else None,
+        instance=user,
+    )
+    password_form = PasswordChangeForm(
+        user,
+        request.POST if action == "change_password" else None,
+    )
+
+    if request.method == "POST":
+        if action == "update_profile" and profile_form.is_valid():
+            profile_form.save()
+            messages.success(request, "Account profile updated.")
+            return redirect("dashboard:profile")
+        if action == "change_password" and password_form.is_valid():
+            updated_user = password_form.save()
+            update_session_auth_hash(request, updated_user)
+            messages.success(request, "Password updated successfully.")
+            return redirect("dashboard:profile")
+
+    return render(
+        request,
+        "admin/dashboard/profile.html",
+        _ctx(
+            request,
+            "profile",
+            profile_form=profile_form,
+            password_form=password_form,
+        ),
+    )

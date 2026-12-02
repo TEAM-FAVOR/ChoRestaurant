@@ -25,4 +25,5 @@ urlpatterns = [
     path("api/orders/board/", board_views.board_feed, name="orders-board-feed"),
     path("api/orders/<str:reference>/advance/", board_views.advance_order, name="orders-advance"),
     path("staff/", views.staff_home, name="staff_home"),
+    path("profile/", views.profile, name="profile"),
 ]

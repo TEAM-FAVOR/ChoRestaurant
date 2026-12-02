@@ -119,6 +119,13 @@ def logout_view(request: HttpRequest) -> HttpResponse:
 @require_http_methods(["GET", "POST"])
 def profile_view(request: HttpRequest) -> HttpResponse:
     user = request.user
+    role = (getattr(user, "role", "") or "").upper()
+    if (
+        not _wants_json(request)
+        and (role in ("ADMIN", "STAFF") or getattr(user, "is_superuser", False) or getattr(user, "is_staff", False))
+    ):
+        return redirect("dashboard:profile")
+
     customer_profile = None
     if user.is_customer:
         customer_profile, _ = CustomerProfile.objects.get_or_create(user=user)

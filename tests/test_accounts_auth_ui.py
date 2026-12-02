@@ -112,3 +112,34 @@ def test_register_profile_and_addresses_render_templates(client):
     addrs = client.get(reverse("accounts:addresses"))
     assert addrs.status_code == 200
     assert "accounts/addresses.html" in [t.name for t in addrs.templates]
+
+
+def test_admin_profile_stays_inside_dashboard_without_customer_addresses(client, admin_user, user):
+    client.force_login(admin_user)
+
+    redirect_resp = client.get(reverse("accounts:profile"))
+    assert redirect_resp.status_code == 302
+    assert redirect_resp["Location"] == reverse("dashboard:profile")
+
+    dash_prof = client.get(reverse("dashboard:profile"))
+    assert dash_prof.status_code == 200
+    assert "admin/dashboard/profile.html" in [t.name for t in dash_prof.templates]
+    assert b"Account &amp; Security" in dash_prof.content
+    assert b"Saved addresses" not in dash_prof.content
+
+    update_resp = client.post(
+        reverse("dashboard:profile"),
+        {
+            "action": "update_profile",
+            "first_name": "Kwame",
+            "last_name": "Admin",
+            "email": admin_user.email,
+            "phone": "+233240000111",
+        },
+    )
+    assert update_resp.status_code == 302
+    admin_user.refresh_from_db()
+    assert admin_user.first_name == "Kwame" and admin_user.last_name == "Admin"
+
+    client.force_login(user)
+    assert client.get(reverse("dashboard:profile")).status_code == 403

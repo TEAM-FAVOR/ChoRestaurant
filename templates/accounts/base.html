@@ -36,11 +36,14 @@
                 {% if user.role == "ADMIN" or user.role == "STAFF" or user.is_staff %}
                     <a class="auth-nav-link" href="{% url 'dashboard:home' %}">Dashboard</a>
                     <a class="auth-nav-link" href="{% url 'dashboard:orders-board' %}">Live Orders</a>
+                    <a class="auth-nav-link" href="{% url 'dashboard:profile' %}">Profile</a>
                 {% elif user.role == "RIDER" %}
                     <a class="auth-nav-link" href="{% url 'delivery:rider-dashboard' %}">Rider Dashboard</a>
+                    <a class="auth-nav-link" href="{% url 'accounts:profile' %}">Profile</a>
+                {% else %}
+                    <a class="auth-nav-link" href="{% url 'accounts:profile' %}">Profile</a>
+                    <a class="auth-nav-link" href="{% url 'accounts:addresses' %}">Addresses</a>
                 {% endif %}
-                <a class="auth-nav-link" href="{% url 'accounts:profile' %}">Profile</a>
-                <a class="auth-nav-link" href="{% url 'accounts:addresses' %}">Addresses</a>
                 <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
                     {% csrf_token %}
                     <button type="submit" class="auth-nav-link" style="cursor:pointer;">Sign out</button>
