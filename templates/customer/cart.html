@@ -1,0 +1,83 @@
+{% extends "customer/base.html" %}
+
+{% block title %}Your Cart{% endblock %}
+
+{% block content %}
+<div class="store-section-head">
+    <div>
+        <h2>Your cart</h2>
+        <p>Review your dishes before proceeding to checkout.</p>
+    </div>
+    <a class="btn-sm-ghost" href="{% url 'menu:menu-list' %}">← Continue browsing</a>
+</div>
+
+{% if cart_items %}
+<div class="store-two">
+    <section class="glass-panel">
+        <h2>Items ({{ total_items }})</h2>
+        <p class="sub">Adjust quantities or remove items anytime before placing your order.</p>
+
+        {% for item in cart_items %}
+        <div class="cart-row">
+            <div>
+                <strong>{{ item.fooditem.name }}</strong>
+                <div class="field-help">{{ CURRENCY_SYMBOL }}{{ item.unit_price|floatformat:2 }} each · {{ item.fooditem.category.name }}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+                <div class="qty-controls">
+                    <form method="post" action="{% url 'orders:cart-update' item.pk %}" style="margin:0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="quantity" value="{{ item.quantity|add:'-1' }}">
+                        <button type="submit" class="qty-btn" aria-label="Decrease quantity">−</button>
+                    </form>
+                    <strong style="min-width:24px; text-align:center;">{{ item.quantity }}</strong>
+                    <form method="post" action="{% url 'orders:cart-update' item.pk %}" style="margin:0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="quantity" value="{{ item.quantity|add:'1' }}">
+                        <button type="submit" class="qty-btn" aria-label="Increase quantity">+</button>
+                    </form>
+                </div>
+                <strong style="min-width:84px; text-align:right;">{{ CURRENCY_SYMBOL }}{{ item.line_total|floatformat:2 }}</strong>
+                <form method="post" action="{% url 'orders:cart-remove' item.pk %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-danger-sm">Remove</button>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </section>
+
+    <aside class="glass-panel">
+        <h2>Order summary</h2>
+        <p class="sub">Delivery fee and promo discounts are calculated at checkout.</p>
+
+        <div class="summary-row">
+            <span>Subtotal</span>
+            <strong>{{ CURRENCY_SYMBOL }}{{ subtotal|floatformat:2 }}</strong>
+        </div>
+        <div class="summary-row">
+            <span>Estimated delivery</span>
+            <strong>{% if estimated_fee == 0 %}Free{% else %}{{ CURRENCY_SYMBOL }}{{ estimated_fee|floatformat:2 }}{% endif %}</strong>
+        </div>
+        <div class="summary-row total">
+            <span>Estimated total</span>
+            <span>{{ CURRENCY_SYMBOL }}{{ estimated_total|floatformat:2 }}</span>
+        </div>
+
+        <div style="margin-top:18px;">
+            {% if user.is_authenticated %}
+                <a class="auth-submit" style="display:block; text-align:center; text-decoration:none;" href="{% url 'orders:checkout' %}">Proceed to checkout</a>
+            {% else %}
+                <a class="auth-submit" style="display:block; text-align:center; text-decoration:none;" href="{% url 'accounts:login' %}?next={% url 'orders:checkout' %}">Sign in to checkout</a>
+            {% endif %}
+        </div>
+    </aside>
+</div>
+{% else %}
+<section class="glass-panel" style="text-align:center; padding:44px 24px;">
+    <h2>Your cart is empty</h2>
+    <p class="sub">Add some delicious dishes from the menu to get started.</p>
+    <a class="btn-sm-primary" style="padding:11px 20px; font-size:14px;" href="{% url 'menu:menu-list' %}">Explore Menu</a>
+</section>
+{% endif %}
+{% endblock %}

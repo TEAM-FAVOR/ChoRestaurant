@@ -1,0 +1,118 @@
+{% extends "customer/base.html" %}
+
+{% block title %}Order {{ order.reference }}{% endblock %}
+
+{% block content %}
+<div class="store-section-head">
+    <div>
+        <h2>Order {{ order.reference }}</h2>
+        <p>Placed {{ order.placed_at|date:"j M Y, H:i" }} · <span class="order-pill {{ order.status }}">{{ order.get_status_display }}</span></p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a class="btn-sm-ghost" href="{% url 'orders:order-list' %}">← All orders</a>
+        {% if has_delivery %}
+            <a class="btn-sm-primary" href="{% url 'delivery:customer-tracking' order.reference %}">Track live delivery →</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if order.status != "CANCELLED" %}
+<section class="glass-panel" style="margin-bottom:20px;">
+    <h2>Order progress</h2>
+    <div class="status-steps">
+        {% for step in status_steps %}
+            <div class="status-step {% if step.state == 'done' %}done{% elif step.state == 'current' %}current{% endif %}">
+                {{ step.label }}
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<div class="store-two">
+    <section class="glass-panel">
+        <h2>Receipt</h2>
+        <p class="sub">Snapshot prices captured when your order was placed.</p>
+
+        {% for item in order.items.all %}
+        <div class="summary-row">
+            <span>{{ item.quantity }} × {{ item.name_snapshot }}</span>
+            <strong>{{ CURRENCY_SYMBOL }}{{ item.line_total|floatformat:2 }}</strong>
+        </div>
+        {% endfor %}
+
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
+            <div class="summary-row"><span>Subtotal</span><strong>{{ CURRENCY_SYMBOL }}{{ order.subtotal|floatformat:2 }}</strong></div>
+            <div class="summary-row"><span>Delivery fee</span><strong>{{ CURRENCY_SYMBOL }}{{ order.delivery_fee|floatformat:2 }}</strong></div>
+            {% if order.discount_total > 0 %}
+                <div class="summary-row" style="color:var(--good);"><span>Discount</span><strong>− {{ CURRENCY_SYMBOL }}{{ order.discount_total|floatformat:2 }}</strong></div>
+            {% endif %}
+            <div class="summary-row total"><span>Total</span><span>{{ order.formatted_total }}</span></div>
+        </div>
+    </section>
+
+    <div style="display:grid; gap:18px;">
+        <section class="glass-panel">
+            <h2>Delivery details</h2>
+            <p class="sub">{{ order.get_payment_method_display }}</p>
+            <div style="font-size:14px; line-height:1.6;">
+                {% if order.delivery_line1 %}{{ order.delivery_line1 }}<br>{% endif %}
+                {% if order.delivery_city %}{{ order.delivery_city }}{% endif %}{% if order.delivery_state %}, {{ order.delivery_state }}{% endif %}
+            </div>
+            {% if order.notes %}
+                <div class="field-help" style="margin-top:10px;">Notes: {{ order.notes }}</div>
+            {% endif %}
+        </section>
+
+        {% if order.status == "DELIVERED" %}
+        <section class="glass-panel">
+            <h2>Your review</h2>
+            {% if existing_review %}
+                <p class="sub">Thank you for sharing feedback on this order.</p>
+                <div style="display:grid; gap:6px; font-size:13px;">
+                    <div><strong>Overall:</strong> {{ existing_review.get_overall_rating_display }}</div>
+                    <div><strong>Food:</strong> {{ existing_review.get_food_rating_display }} · <strong>Service:</strong> {{ existing_review.get_service_rating_display }}</div>
+                    {% if existing_review.comment %}<p style="margin:6px 0 0;">“{{ existing_review.comment }}”</p>{% endif %}
+                </div>
+            {% else %}
+                <p class="sub">How was your meal and delivery experience?</p>
+                <form method="post" action="{% url 'orders:order-review' order.reference %}" class="auth-form">
+                    {% csrf_token %}
+                    <div class="field">
+                        <label for="id_overall_rating">Overall rating</label>
+                        <select id="id_overall_rating" name="overall_rating">
+                            {% for val, label in rating_choices %}
+                                <option value="{{ val }}" {% if val == "EXCELLENT" %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="auth-form-grid">
+                        <div class="field">
+                            <label for="id_food_rating">Food quality</label>
+                            <select id="id_food_rating" name="food_rating">
+                                {% for val, label in rating_choices %}
+                                    <option value="{{ val }}" {% if val == "EXCELLENT" %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="id_service_rating">Delivery service</label>
+                            <select id="id_service_rating" name="service_rating">
+                                {% for val, label in rating_choices %}
+                                    <option value="{{ val }}" {% if val == "EXCELLENT" %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="id_comment">Comment (optional)</label>
+                        <textarea id="id_comment" name="comment" rows="2" placeholder="Tell us what you enjoyed…"></textarea>
+                    </div>
+                    <button type="submit" class="auth-submit">Submit review</button>
+                </form>
+            {% endif %}
+        </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

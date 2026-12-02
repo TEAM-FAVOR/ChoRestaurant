@@ -44,7 +44,7 @@ def _default_login_redirect(user):
         return redirect("dashboard:home")
     if role == "RIDER":
         return redirect("delivery:rider-dashboard")
-    return redirect("accounts:profile")
+    return redirect("home")
 
 
 @require_http_methods(["GET", "POST"])
@@ -56,8 +56,12 @@ def register_view(request: HttpRequest) -> HttpResponse:
     status_code = 200
     if request.method == "POST":
         if form.is_valid():
+            guest_session_key = request.session.session_key
             user = form.save()
             login(request, user)
+            from apps.orders.views import merge_guest_cart_into_user_cart
+
+            merge_guest_cart_into_user_cart(guest_session_key, user)
             messages.success(request, "Welcome to ChoRestaurant! Your account has been created.")
             return _default_login_redirect(user)
         status_code = 400
@@ -84,8 +88,12 @@ def login_view(request: HttpRequest) -> HttpResponse:
     status_code = 200
     if request.method == "POST":
         if form.is_valid():
+            guest_session_key = request.session.session_key
             user = form.get_user()
             login(request, user)
+            from apps.orders.views import merge_guest_cart_into_user_cart
+
+            merge_guest_cart_into_user_cart(guest_session_key, user)
             if next_url:
                 return redirect(next_url)
             return _default_login_redirect(user)

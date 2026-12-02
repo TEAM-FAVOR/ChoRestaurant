@@ -1,0 +1,82 @@
+{% extends "customer/base.html" %}
+
+{% block title %}Menu{% endblock %}
+
+{% block content %}
+<section class="glass-panel" style="margin-bottom:24px;">
+    <div class="store-section-head" style="margin-bottom:14px;">
+        <div>
+            <h2>{{ RESTAURANT_NAME }} Menu</h2>
+            <p>Browse all available dishes and add favourites straight to your bag.</p>
+        </div>
+        <form method="get" action="{% url 'menu:menu-list' %}" style="display:flex; gap:8px; flex-wrap:wrap;">
+            {% if selected_category %}
+                <input type="hidden" name="category" value="{{ selected_category }}">
+            {% endif %}
+            <input
+                type="search"
+                name="q"
+                value="{{ search_query }}"
+                placeholder="Search dishes…"
+                style="padding:9px 14px; border-radius:12px; border:1px solid var(--line); background:var(--surface); color:var(--text); min-width:220px;"
+            >
+            <button type="submit" class="btn-sm-primary" style="padding:9px 16px;">Filter</button>
+            {% if search_query or selected_category %}
+                <a class="btn-sm-ghost" href="{% url 'menu:menu-list' %}">Reset</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="category-strip" style="margin-bottom:0;">
+        <a class="cat-chip {% if not selected_category %}on{% endif %}" href="{% url 'menu:menu-list' %}">All categories</a>
+        {% for cat in categories %}
+            <a class="cat-chip {% if selected_category == cat.slug %}on{% endif %}" href="{% url 'menu:menu-list' %}?category={{ cat.slug }}">{{ cat.name }}</a>
+        {% endfor %}
+    </div>
+</section>
+
+{% if food_items %}
+<div class="dish-grid">
+    {% for item in food_items %}
+    <article class="dish-card">
+        <div class="dish-media">
+            {% if item.image %}
+                <img src="{{ item.image.url }}" alt="{{ item.name }}">
+            {% else %}
+                <div class="dish-media-placeholder">
+                    <svg class="i"><use href="#chef"/></svg>
+                    <small>{{ item.category.name }}</small>
+                </div>
+            {% endif %}
+            {% if item.is_featured %}<span class="dish-badge">Featured</span>{% endif %}
+        </div>
+        <div class="dish-body">
+            <div class="dish-meta">
+                <span>{{ item.category.name }}</span>
+                <span>{{ item.prep_time_minutes }} min</span>
+            </div>
+            <a class="dish-title" href="{% url 'menu:food-detail' item.slug %}">{{ item.name }}</a>
+            <p class="dish-desc">{{ item.description|default:"Freshly prepared to order in our kitchen."|truncatechars:100 }}</p>
+            <div class="dish-foot">
+                <span class="dish-price">{{ item.formatted_price }}</span>
+                <div class="dish-actions">
+                    <a class="btn-sm-ghost" href="{% url 'menu:food-detail' item.slug %}">Details</a>
+                    <form method="post" action="{% url 'orders:cart-add' item.pk %}" style="margin:0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn-sm-primary">+ Add</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<section class="glass-panel" style="text-align:center; padding:40px 24px;">
+    <h2>No dishes matched your search</h2>
+    <p class="sub">Try another keyword or explore all categories.</p>
+    <a class="btn-sm-primary" href="{% url 'menu:menu-list' %}">Show full menu</a>
+</section>
+{% endif %}
+{% endblock %}

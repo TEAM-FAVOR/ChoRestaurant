@@ -23,7 +23,7 @@
 
 <div class="auth-page">
     <header class="auth-topbar">
-        <a class="auth-brand-inline" href="{% if user.is_authenticated and user.role == 'ADMIN' or user.is_authenticated and user.role == 'STAFF' %}{% url 'dashboard:home' %}{% elif user.is_authenticated and user.role == 'RIDER' %}{% url 'delivery:rider-dashboard' %}{% else %}{% url 'accounts:login' %}{% endif %}">
+        <a class="auth-brand-inline" href="{% if user.is_authenticated and user.role == 'ADMIN' or user.is_authenticated and user.role == 'STAFF' %}{% url 'dashboard:home' %}{% elif user.is_authenticated and user.role == 'RIDER' %}{% url 'delivery:rider-dashboard' %}{% else %}{% url 'home' %}{% endif %}">
             <span class="brand-mark"><svg class="i"><use href="#chef"/></svg></span>
             <span>
                 <strong>ChoRestaurant</strong>
@@ -41,6 +41,10 @@
                     <a class="auth-nav-link" href="{% url 'delivery:rider-dashboard' %}">Rider Dashboard</a>
                     <a class="auth-nav-link" href="{% url 'accounts:profile' %}">Profile</a>
                 {% else %}
+                    <a class="auth-nav-link" href="{% url 'home' %}">Home</a>
+                    <a class="auth-nav-link" href="{% url 'menu:menu-list' %}">Menu</a>
+                    <a class="auth-nav-link" href="{% url 'orders:order-list' %}">My Orders</a>
+                    <a class="auth-nav-link" href="{% url 'orders:cart' %}">Cart ({{ CART_ITEM_COUNT|default:0 }})</a>
                     <a class="auth-nav-link" href="{% url 'accounts:profile' %}">Profile</a>
                     <a class="auth-nav-link" href="{% url 'accounts:addresses' %}">Addresses</a>
                 {% endif %}

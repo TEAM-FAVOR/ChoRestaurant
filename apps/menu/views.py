@@ -74,6 +74,7 @@ def menu_list_view(request: HttpRequest) -> HttpResponse:
         request,
         ["customer/menu_list.html", "customer/menu.html", "menu/menu_list.html"],
         {
+            "nav": "menu",
             "categories": categories,
             "food_items": items,
             "featured_offers": featured_offers,
@@ -111,7 +112,7 @@ def category_detail_view(request: HttpRequest, slug: str) -> HttpResponse:
     return _render_or_fallback(
         request,
         ["customer/category_detail.html", "menu/category_detail.html"],
-        {"category": category, "food_items": items},
+        {"nav": "menu", "category": category, "food_items": items},
         CategoryDetailSerializer(category, context={"request": request}).data,
         html,
     )
@@ -135,7 +136,7 @@ def food_item_detail_view(request: HttpRequest, slug: str) -> HttpResponse:
     return _render_or_fallback(
         request,
         ["customer/food_detail.html", "menu/food_detail.html"],
-        {"food_item": item},
+        {"nav": "menu", "food_item": item},
         FoodItemSerializer(item, context={"request": request}).data,
         html,
     )

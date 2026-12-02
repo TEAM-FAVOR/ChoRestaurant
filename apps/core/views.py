@@ -35,6 +35,7 @@ def foundation_home_view(request: HttpRequest) -> HttpResponse:
         return HttpResponse(
             template.render(
                 {
+                    "nav": "home",
                     "categories": categories,
                     "featured_offers": featured_items,
                     "restaurant_settings": rest_settings,

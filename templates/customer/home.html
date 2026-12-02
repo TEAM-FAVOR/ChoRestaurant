@@ -1,0 +1,154 @@
+{% extends "customer/base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="hero-glass">
+    <div>
+        <span class="hero-kicker">{{ RESTAURANT_NAME }} · {{ DEFAULT_COUNTRY }}</span>
+        <h1>Authentic dishes, cooked fresh &amp; delivered fast.</h1>
+        <p>Explore our kitchen menu, apply promo codes at checkout, and track your delivery live from confirmation to your doorstep.</p>
+
+        <form class="hero-search" method="get" action="{% url 'menu:menu-list' %}">
+            <input type="search" name="q" placeholder="Search jollof, waakye, tilapia, drinks…" aria-label="Search menu">
+            <button type="submit" class="hero-cta">Search menu</button>
+        </form>
+    </div>
+
+    <div class="hero-metrics">
+        <div class="hero-metric-card">
+            <small>Delivery fee</small>
+            <strong>From {{ CURRENCY_SYMBOL }}{{ restaurant_settings.base_delivery_fee|floatformat:2 }}</strong>
+        </div>
+        <div class="hero-metric-card">
+            <small>Free delivery</small>
+            <strong>Orders over {{ CURRENCY_SYMBOL }}{{ restaurant_settings.free_delivery_threshold|floatformat:2 }}</strong>
+        </div>
+        <div class="hero-metric-card">
+            <small>Coverage</small>
+            <strong>Up to {{ restaurant_settings.max_delivery_radius_km }} km around Accra</strong>
+        </div>
+    </div>
+</section>
+
+{% if categories %}
+<section class="store-section">
+    <div class="store-section-head">
+        <div>
+            <h2>Browse by category</h2>
+            <p>Jump straight to your favourite part of the menu.</p>
+        </div>
+        <a class="btn-sm-ghost" href="{% url 'menu:menu-list' %}">View full menu →</a>
+    </div>
+
+    <div class="category-strip">
+        <a class="cat-chip on" href="{% url 'menu:menu-list' %}">All dishes</a>
+        {% for cat in categories %}
+            <a class="cat-chip" href="{% url 'menu:menu-list' %}?category={{ cat.slug }}">{{ cat.name }}</a>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if featured_offers %}
+<section class="store-section">
+    <div class="store-section-head">
+        <div>
+            <h2>Chef's featured dishes</h2>
+            <p>Popular customer favourites ready for fast preparation.</p>
+        </div>
+        <a class="btn-sm-ghost" href="{% url 'menu:menu-list' %}?featured=1">See all featured →</a>
+    </div>
+
+    <div class="dish-grid">
+        {% for item in featured_offers %}
+        <article class="dish-card">
+            <div class="dish-media">
+                {% if item.image %}
+                    <img src="{{ item.image.url }}" alt="{{ item.name }}">
+                {% else %}
+                    <div class="dish-media-placeholder">
+                        <svg class="i"><use href="#chef"/></svg>
+                        <small>{{ item.category.name }}</small>
+                    </div>
+                {% endif %}
+                <span class="dish-badge">Featured</span>
+            </div>
+            <div class="dish-body">
+                <div class="dish-meta">
+                    <span>{{ item.category.name }}</span>
+                    <span>{{ item.prep_time_minutes }} min</span>
+                </div>
+                <a class="dish-title" href="{% url 'menu:food-detail' item.slug %}">{{ item.name }}</a>
+                <p class="dish-desc">{{ item.description|default:"Freshly prepared to order in our kitchen."|truncatechars:95 }}</p>
+                <div class="dish-foot">
+                    <span class="dish-price">{{ item.formatted_price }}</span>
+                    <div class="dish-actions">
+                        <a class="btn-sm-ghost" href="{% url 'menu:food-detail' item.slug %}">Details</a>
+                        <form method="post" action="{% url 'orders:cart-add' item.pk %}" style="margin:0;">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <button type="submit" class="btn-sm-primary">+ Add</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% for cat in categories %}
+    {% if cat.food_items.all %}
+    <section class="store-section">
+        <div class="store-section-head">
+            <div>
+                <h2>{{ cat.name }}</h2>
+                {% if cat.description %}<p>{{ cat.description }}</p>{% endif %}
+            </div>
+            <a class="btn-sm-ghost" href="{% url 'menu:category-detail' cat.slug %}">Explore {{ cat.name }} →</a>
+        </div>
+
+        <div class="dish-grid">
+            {% for item in cat.food_items.all %}
+                {% if item.is_available %}
+                <article class="dish-card">
+                    <div class="dish-media">
+                        {% if item.image %}
+                            <img src="{{ item.image.url }}" alt="{{ item.name }}">
+                        {% else %}
+                            <div class="dish-media-placeholder">
+                                <svg class="i"><use href="#chef"/></svg>
+                                <small>{{ cat.name }}</small>
+                            </div>
+                        {% endif %}
+                        {% if item.is_featured %}<span class="dish-badge">Featured</span>{% endif %}
+                    </div>
+                    <div class="dish-body">
+                        <div class="dish-meta">
+                            <span>{{ cat.name }}</span>
+                            <span>{{ item.prep_time_minutes }} min</span>
+                        </div>
+                        <a class="dish-title" href="{% url 'menu:food-detail' item.slug %}">{{ item.name }}</a>
+                        <p class="dish-desc">{{ item.description|default:"Freshly prepared to order in our kitchen."|truncatechars:95 }}</p>
+                        <div class="dish-foot">
+                            <span class="dish-price">{{ item.formatted_price }}</span>
+                            <div class="dish-actions">
+                                <a class="btn-sm-ghost" href="{% url 'menu:food-detail' item.slug %}">Details</a>
+                                <form method="post" action="{% url 'orders:cart-add' item.pk %}" style="margin:0;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn-sm-primary">+ Add</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+{% endfor %}
+{% endblock %}

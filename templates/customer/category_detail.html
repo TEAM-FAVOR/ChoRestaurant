@@ -1,0 +1,56 @@
+{% extends "customer/base.html" %}
+
+{% block title %}{{ category.name }}{% endblock %}
+
+{% block content %}
+<section class="glass-panel" style="margin-bottom:24px;">
+    <div style="margin-bottom:10px;">
+        <a class="btn-sm-ghost" href="{% url 'menu:menu-list' %}">← Back to Menu</a>
+    </div>
+    <h2>{{ category.name }}</h2>
+    {% if category.description %}<p class="sub" style="margin-bottom:0;">{{ category.description }}</p>{% endif %}
+</section>
+
+{% if food_items %}
+<div class="dish-grid">
+    {% for item in food_items %}
+    <article class="dish-card">
+        <div class="dish-media">
+            {% if item.image %}
+                <img src="{{ item.image.url }}" alt="{{ item.name }}">
+            {% else %}
+                <div class="dish-media-placeholder">
+                    <svg class="i"><use href="#chef"/></svg>
+                    <small>{{ category.name }}</small>
+                </div>
+            {% endif %}
+            {% if item.is_featured %}<span class="dish-badge">Featured</span>{% endif %}
+        </div>
+        <div class="dish-body">
+            <div class="dish-meta">
+                <span>{{ category.name }}</span>
+                <span>{{ item.prep_time_minutes }} min</span>
+            </div>
+            <a class="dish-title" href="{% url 'menu:food-detail' item.slug %}">{{ item.name }}</a>
+            <p class="dish-desc">{{ item.description|default:"Freshly prepared to order in our kitchen."|truncatechars:100 }}</p>
+            <div class="dish-foot">
+                <span class="dish-price">{{ item.formatted_price }}</span>
+                <div class="dish-actions">
+                    <a class="btn-sm-ghost" href="{% url 'menu:food-detail' item.slug %}">Details</a>
+                    <form method="post" action="{% url 'orders:cart-add' item.pk %}" style="margin:0;">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <button type="submit" class="btn-sm-primary">+ Add</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<section class="glass-panel">
+    <p class="sub" style="margin:0;">No available items in this category right now.</p>
+</section>
+{% endif %}
+{% endblock %}

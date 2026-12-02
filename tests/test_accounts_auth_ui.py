@@ -55,7 +55,7 @@ def test_login_redirects_rider_and_customer_to_role_home(client, rider, user):
         {"identifier": user.username, "password": "pass12345"},
     )
     assert resp_cust.status_code == 302
-    assert resp_cust["Location"] == reverse("accounts:profile")
+    assert resp_cust["Location"] == reverse("home")
 
 
 def test_login_respects_safe_next_and_blocks_external_open_redirect(client, admin_user):
@@ -103,7 +103,7 @@ def test_register_profile_and_addresses_render_templates(client):
         },
     )
     assert reg_post.status_code == 302
-    assert reg_post["Location"] == reverse("accounts:profile")
+    assert reg_post["Location"] == reverse("home")
 
     prof = client.get(reverse("accounts:profile"))
     assert prof.status_code == 200

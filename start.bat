@@ -83,12 +83,13 @@ echo     RIDER    : rider_kofi    / RiderPass123!
 echo     CUSTOMER : customer_akua / CustomerPass123!
 echo.
 echo   Key URLs:
-echo     Admin Dashboard   : http://127.0.0.1:8000/dashboard/  ^(launches automatically^)
-echo     Live Order Board  : http://127.0.0.1:8000/dashboard/orders/board/
-echo     Rider Dashboard   : http://127.0.0.1:8000/delivery/rider/
-echo     Menu Catalog      : http://127.0.0.1:8000/menu/
-echo     Django Admin      : http://127.0.0.1:8000/admin/
-echo     REST API Root     : http://127.0.0.1:8000/api/
+echo     Customer Storefront : http://127.0.0.1:8000/
+echo     Admin Dashboard     : http://127.0.0.1:8000/dashboard/  ^(launches automatically^)
+echo     Live Order Board    : http://127.0.0.1:8000/dashboard/orders/board/
+echo     Rider Dashboard     : http://127.0.0.1:8000/delivery/rider/
+echo     Menu Catalog        : http://127.0.0.1:8000/menu/
+echo     Django Admin        : http://127.0.0.1:8000/admin/
+echo     REST API Root       : http://127.0.0.1:8000/api/
 echo ============================================================================
 echo.
 echo [5/5] Starting ASGI/Daphne server and opening Cho Restaurant Dashboard...

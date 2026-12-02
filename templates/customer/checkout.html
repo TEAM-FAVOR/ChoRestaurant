@@ -1,0 +1,103 @@
+{% extends "customer/base.html" %}
+
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+<div class="store-section-head">
+    <div>
+        <h2>Checkout</h2>
+        <p>Choose your delivery location, payment method, and optional promo code.</p>
+    </div>
+    <a class="btn-sm-ghost" href="{% url 'orders:cart' %}">← Back to cart</a>
+</div>
+
+<div class="store-two">
+    <section class="glass-panel">
+        <h2>Delivery &amp; payment</h2>
+        <p class="sub">Orders are sent immediately to the ChoRestaurant live kitchen board.</p>
+
+        <form method="post" class="auth-form" novalidate>
+            {% csrf_token %}
+
+            {% if addresses %}
+            <div class="field">
+                <label for="id_address_id">Saved delivery address</label>
+                <select id="id_address_id" name="address_id">
+                    {% for addr in addresses %}
+                        <option value="{{ addr.pk }}" {% if selected_address and selected_address.pk == addr.pk %}selected{% endif %}>
+                            {{ addr.label }}{% if addr.is_default %} (Default){% endif %} — {{ addr.line1 }}, {{ addr.city }}
+                        </option>
+                    {% endfor %}
+                    <option value="">Enter a different address below</option>
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="auth-form-grid">
+                <div class="field">
+                    <label for="id_delivery_line1">Street address {% if addresses %}(if new){% endif %}</label>
+                    <input id="id_delivery_line1" type="text" name="delivery_line1" value="{{ form_values.delivery_line1 }}" placeholder="e.g. 14 Independence Ave, Ridge">
+                </div>
+                <div class="field">
+                    <label for="id_delivery_city">City</label>
+                    <input id="id_delivery_city" type="text" name="delivery_city" value="{{ form_values.delivery_city|default:'Accra' }}" placeholder="Accra">
+                </div>
+            </div>
+
+            <div class="auth-form-grid">
+                <div class="field">
+                    <label for="id_payment_method">Payment method</label>
+                    <select id="id_payment_method" name="payment_method">
+                        <option value="CASH" {% if form_values.payment_method == 'CASH' %}selected{% endif %}>Cash on Delivery</option>
+                        <option value="CARD" {% if form_values.payment_method == 'CARD' %}selected{% endif %}>Card / Online (Paystack)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="id_promo_code">Promo code (optional)</label>
+                    <input id="id_promo_code" type="text" name="promo_code" value="{{ form_values.promo_code }}" placeholder="e.g. WELCOME10">
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="id_notes">Kitchen or rider notes (optional)</label>
+                <textarea id="id_notes" name="notes" rows="2" placeholder="Extra spicy, call on arrival, gate code…">{{ form_values.notes }}</textarea>
+            </div>
+
+            <button type="submit" class="auth-submit">Place order · {{ CURRENCY_SYMBOL }}{{ total|floatformat:2 }}</button>
+        </form>
+    </section>
+
+    <aside class="glass-panel">
+        <h2>Bag summary</h2>
+        <p class="sub">{{ cart_items|length }} dish type{{ cart_items|length|pluralize }}</p>
+
+        {% for item in cart_items %}
+        <div class="summary-row">
+            <span>{{ item.quantity }} × {{ item.fooditem.name }}</span>
+            <strong>{{ CURRENCY_SYMBOL }}{{ item.line_total|floatformat:2 }}</strong>
+        </div>
+        {% endfor %}
+
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <strong>{{ CURRENCY_SYMBOL }}{{ subtotal|floatformat:2 }}</strong>
+            </div>
+            <div class="summary-row">
+                <span>Delivery fee</span>
+                <strong>{% if delivery_fee == 0 %}Free{% else %}{{ CURRENCY_SYMBOL }}{{ delivery_fee|floatformat:2 }}{% endif %}</strong>
+            </div>
+            {% if discount_total > 0 %}
+            <div class="summary-row" style="color:var(--good);">
+                <span>Promo discount</span>
+                <strong>− {{ CURRENCY_SYMBOL }}{{ discount_total|floatformat:2 }}</strong>
+            </div>
+            {% endif %}
+            <div class="summary-row total">
+                <span>Total</span>
+                <span>{{ CURRENCY_SYMBOL }}{{ total|floatformat:2 }}</span>
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}

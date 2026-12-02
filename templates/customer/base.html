@@ -1,0 +1,91 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#513323">
+<title>{% block title %}{{ RESTAURANT_NAME }}{% endblock %} | {{ RESTAURANT_NAME }}</title>
+<link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin/glass-system.css' %}">
+<link rel="stylesheet" href="{% static 'css/shared/auth.css' %}">
+<link rel="stylesheet" href="{% static 'css/customer/storefront.css' %}">
+</head>
+<body>
+
+<svg class="icon-library" aria-hidden="true">
+<defs>
+<symbol id="chef" viewBox="0 0 24 24"><path d="M6 14a4 4 0 1 1 2-7.5A4 4 0 0 1 16 6.5 4 4 0 1 1 18 14v6H6z"/><path d="M6 17h12"/></symbol>
+<symbol id="bag" viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.4 6.1-.9z"/></symbol>
+</defs>
+</svg>
+
+<div class="store-page">
+    <header class="store-nav">
+        <a class="store-brand" href="{% url 'home' %}">
+            <span class="brand-mark"><svg class="i"><use href="#chef"/></svg></span>
+            <span>
+                <strong>{{ RESTAURANT_NAME }}</strong>
+                <small>Fresh Ghanaian &amp; Continental Kitchen</small>
+            </span>
+        </a>
+
+        <nav class="store-links" aria-label="Storefront navigation">
+            <a class="store-link {% if nav == 'home' %}on{% endif %}" href="{% url 'home' %}">Home</a>
+            <a class="store-link {% if nav == 'menu' %}on{% endif %}" href="{% url 'menu:menu-list' %}">Menu</a>
+            {% if user.is_authenticated %}
+                {% if IS_STAFF_ROLE %}
+                    <a class="store-link" href="{% url 'dashboard:home' %}">Dashboard</a>
+                {% elif IS_RIDER %}
+                    <a class="store-link" href="{% url 'delivery:rider-dashboard' %}">Rider Portal</a>
+                {% else %}
+                    <a class="store-link {% if nav == 'orders' %}on{% endif %}" href="{% url 'orders:order-list' %}">My Orders</a>
+                    <a class="store-link" href="{% url 'accounts:profile' %}">Profile</a>
+                {% endif %}
+            {% endif %}
+
+            <a class="store-cart-pill" href="{% url 'orders:cart' %}">
+                <svg class="i" style="width:16px;height:16px;"><use href="#bag"/></svg>
+                <span>Cart</span>
+                <span class="store-cart-badge">{{ CART_ITEM_COUNT|default:0 }}</span>
+            </a>
+
+            {% if user.is_authenticated %}
+                <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="store-link" style="background:transparent;cursor:pointer;">Sign out</button>
+                </form>
+            {% else %}
+                <a class="store-link" href="{% url 'accounts:login' %}">Sign in</a>
+            {% endif %}
+
+            <button class="theme" id="theme" type="button" aria-label="Toggle colour theme">
+                <span class="theme-icon">◐</span>
+                <span>Appearance</span>
+            </button>
+        </nav>
+    </header>
+
+    <main class="store-wrap" style="flex:1;">
+        {% if messages %}
+            <div style="display:grid; gap:8px; margin-bottom:18px;">
+                {% for message in messages %}
+                    <div class="auth-alert {% if message.tags == 'error' %}auth-alert-error{% else %}auth-alert-info{% endif %}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="store-footer">
+        <span>{{ RESTAURANT_NAME }} · {{ DEFAULT_COUNTRY }} ({{ DEFAULT_CURRENCY }})</span>
+        <span>Freshly prepared &amp; delivered to your door</span>
+    </footer>
+</div>
+
+<script src="{% static 'js/admin/dashboard.js' %}" defer></script>
+</body>
+</html>

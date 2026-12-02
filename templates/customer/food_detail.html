@@ -1,0 +1,52 @@
+{% extends "customer/base.html" %}
+
+{% block title %}{{ food_item.name }}{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:16px;">
+    <a class="btn-sm-ghost" href="{% url 'menu:menu-list' %}">← Back to Menu</a>
+</div>
+
+<section class="auth-split" style="max-width:960px; margin:0 auto;">
+    <div class="dish-media" style="height:auto; min-height:320px;">
+        {% if food_item.image %}
+            <img src="{{ food_item.image.url }}" alt="{{ food_item.name }}">
+        {% else %}
+            <div class="dish-media-placeholder">
+                <svg class="i" style="width:48px;height:48px;"><use href="#chef"/></svg>
+                <strong>{{ food_item.category.name }}</strong>
+            </div>
+        {% endif %}
+        {% if food_item.is_featured %}<span class="dish-badge">Featured dish</span>{% endif %}
+    </div>
+
+    <div class="auth-panel">
+        <div class="auth-panel-head" style="margin-bottom:18px;">
+            <div class="eyebrow">{{ food_item.category.name }}</div>
+            <h1>{{ food_item.name }}</h1>
+            <p>{{ food_item.description|default:"Freshly prepared to order in our kitchen using quality local ingredients." }}</p>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-radius:14px; border:1px solid var(--line); background:var(--surface); margin-bottom:20px;">
+            <div>
+                <div class="field-help">Price</div>
+                <strong style="font-size:24px; color:var(--brand);">{{ food_item.formatted_price }}</strong>
+            </div>
+            <div style="text-align:right;">
+                <div class="field-help">Estimated prep time</div>
+                <strong>{{ food_item.prep_time_minutes }} minutes</strong>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'orders:cart-add' food_item.pk %}" class="auth-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'orders:cart' %}">
+            <div class="field">
+                <label for="id_quantity">Quantity</label>
+                <input id="id_quantity" type="number" name="quantity" value="1" min="1" max="20">
+            </div>
+            <button type="submit" class="auth-submit">Add to cart</button>
+        </form>
+    </div>
+</section>
+{% endblock %}
