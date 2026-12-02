@@ -106,6 +106,43 @@ class PhoneNormalizationAndSMSProviderTests(TestCase):
         _, kwargs = mock_post.call_args
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer secret-bearer")
 
+    @override_settings(
+        SMS_PROVIDER="telegram",
+        TELEGRAM_BOT_TOKEN="123456:ABC-DEF",
+        TELEGRAM_CHAT_ID="987654321",
+    )
+    @patch("apps.notifications.providers.requests.post")
+    def test_telegram_free_phone_alert_provider(self, mock_post):
+        mock_resp = MagicMock()
+        mock_resp.json.return_value = {"ok": True, "result": {"message_id": 42}}
+        mock_post.return_value = mock_resp
+
+        result = send_sms(phone_number="0549920363", title="Order confirmed", message="Your jollof is cooking!")
+        self.assertEqual(result["provider"], "telegram")
+        self.assertEqual(result["message_id"], 42)
+        args, kwargs = mock_post.call_args
+        self.assertIn("api.telegram.org/bot123456:ABC-DEF/sendMessage", args[0])
+        self.assertEqual(kwargs["json"]["chat_id"], "987654321")
+
+    @override_settings(
+        SMS_PROVIDER="callmebot",
+        CALLMEBOT_API_KEY="654321",
+        CALLMEBOT_PHONE="",
+    )
+    @patch("apps.notifications.providers.requests.get")
+    def test_callmebot_whatsapp_free_provider(self, mock_get):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.text = "Message queued."
+        mock_get.return_value = mock_resp
+
+        result = send_sms(phone_number="0549920363", title="Order delivered", message="Enjoy your meal!")
+        self.assertEqual(result["provider"], "callmebot")
+        self.assertEqual(result["to"], "+233549920363")
+        _, kwargs = mock_get.call_args
+        self.assertEqual(kwargs["params"]["phone"], "+233549920363")
+        self.assertEqual(kwargs["params"]["apikey"], "654321")
+
     @override_settings(SMS_PROVIDER="unknown-gateway")
     def test_unsupported_sms_provider_raises(self):
         with self.assertRaises(RuntimeError):

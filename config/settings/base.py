@@ -318,8 +318,12 @@ elif _configured_email_backend:
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
-# SMS Providers: console (local dev), arkesel (Ghana), hubtel (Ghana), twilio, webhook
+# SMS & Instant Phone Alert Providers: console, telegram (free), callmebot/whatsapp (free), arkesel, hubtel, twilio, webhook
 SMS_SENDER_ID = os.environ.get("SMS_SENDER_ID", "ChoKitchen").strip()
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+CALLMEBOT_API_KEY = os.environ.get("CALLMEBOT_API_KEY", "").strip()
+CALLMEBOT_PHONE = os.environ.get("CALLMEBOT_PHONE", "").strip()
 ARKESEL_API_KEY = os.environ.get("ARKESEL_API_KEY", "").strip()
 HUBTEL_CLIENT_ID = os.environ.get("HUBTEL_CLIENT_ID", "").strip()
 HUBTEL_CLIENT_SECRET = os.environ.get("HUBTEL_CLIENT_SECRET", "").strip()
@@ -329,7 +333,11 @@ TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "").strip()
 SMS_GATEWAY_API_KEY = os.environ.get("SMS_GATEWAY_API_KEY", "").strip()
 _configured_sms_provider = os.environ.get("SMS_PROVIDER", "").strip().lower()
 if not _configured_sms_provider or _configured_sms_provider == "console":
-    if ARKESEL_API_KEY:
+    if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID:
+        SMS_PROVIDER = "telegram"
+    elif CALLMEBOT_API_KEY:
+        SMS_PROVIDER = "callmebot"
+    elif ARKESEL_API_KEY:
         SMS_PROVIDER = "arkesel"
     elif HUBTEL_CLIENT_ID and HUBTEL_CLIENT_SECRET:
         SMS_PROVIDER = "hubtel"
