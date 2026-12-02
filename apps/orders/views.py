@@ -11,6 +11,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -357,6 +358,25 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
                     )
                 )
 
+            if payment_method == PaymentMethod.CARD and total > ZERO:
+                from apps.payments.services import (
+                    PaystackError,
+                    initialize_paystack_payment,
+                    is_paystack_configured,
+                )
+
+                if is_paystack_configured():
+                    callback_url = request.build_absolute_uri(reverse("payments:paystack-callback"))
+                    try:
+                        payment = initialize_paystack_payment(order=order, callback_url=callback_url)
+                        return redirect(payment.authorization_url)
+                    except PaystackError as exc:
+                        messages.warning(
+                            request,
+                            f"Order {order.reference} was placed, but Paystack checkout could not open right now ({exc}). Click 'Pay with Paystack' below to try again.",
+                        )
+                        return redirect("orders:order-detail", reference=order.reference)
+
             messages.success(request, f"Order {order.reference} placed successfully!")
             return redirect("orders:order-detail", reference=order.reference)
 
@@ -418,6 +438,18 @@ def order_detail_view(request: HttpRequest, reference: str) -> HttpResponse:
 
     has_delivery = Delivery.objects.filter(order_reference=order.reference).exists()
     existing_review = Review.objects.filter(order_id=order.pk).first()
+    from apps.payments.models import Payment, PaymentStatus
+    from apps.payments.services import is_paystack_configured
+
+    latest_payment = Payment.objects.filter(order=order).first()
+    is_paid = Payment.objects.filter(order=order, status=PaymentStatus.SUCCESS).exists()
+    can_pay_online = (
+        order.payment_method == PaymentMethod.CARD
+        and order.status != OrderStatus.CANCELLED
+        and not is_paid
+        and order.total > ZERO
+        and is_paystack_configured()
+    )
 
     return render(
         request,
@@ -429,6 +461,9 @@ def order_detail_view(request: HttpRequest, reference: str) -> HttpResponse:
             "has_delivery": has_delivery,
             "existing_review": existing_review,
             "rating_choices": Rating.choices,
+            "latest_payment": latest_payment,
+            "is_paid": is_paid,
+            "can_pay_online": can_pay_online,
         },
     )
 

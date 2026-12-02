@@ -53,8 +53,24 @@
 
     <div style="display:grid; gap:18px;">
         <section class="glass-panel">
-            <h2>Delivery details</h2>
+            <h2>Delivery &amp; payment</h2>
             <p class="sub">{{ order.get_payment_method_display }}</p>
+            <div style="margin-bottom:12px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                {% if is_paid %}
+                    <span class="order-pill DELIVERED">Paid via Paystack{% if latest_payment and latest_payment.channel %} · {{ latest_payment.channel }}{% endif %}</span>
+                    {% if latest_payment %}<span class="field-help">Ref: {{ latest_payment.reference }}</span>{% endif %}
+                {% elif order.payment_method == "CARD" %}
+                    <span class="order-pill PENDING">Payment pending</span>
+                {% else %}
+                    <span class="order-pill CONFIRMED">Pay on delivery</span>
+                {% endif %}
+            </div>
+            {% if can_pay_online %}
+                <form method="post" action="{% url 'payments:paystack-initiate' order.reference %}" style="margin-bottom:14px;">
+                    {% csrf_token %}
+                    <button type="submit" class="auth-submit">Pay Now with Paystack · {{ order.formatted_total }}</button>
+                </form>
+            {% endif %}
             <div style="font-size:14px; line-height:1.6;">
                 {% if order.delivery_line1 %}{{ order.delivery_line1 }}<br>{% endif %}
                 {% if order.delivery_city %}{{ order.delivery_city }}{% endif %}{% if order.delivery_state %}, {{ order.delivery_state }}{% endif %}

@@ -26,8 +26,9 @@ urlpatterns = [
     # Developer 1: Menu & Categories (web admin/catalog + API)
     path("menu/", include("apps.menu.urls", namespace="menu")),
     path("api/menu/", include("apps.menu.api_urls", namespace="menu-api")),
-    # Developer 2 & 3: Customer Cart, Checkout & Order History
+    # Developer 2 & 3: Customer Cart, Checkout, Order History & Paystack Payments
     path("orders/", include("apps.orders.urls", namespace="orders")),
+    path("payments/", include("apps.payments.urls", namespace="payments")),
     # Developer 4: Delivery pages and APIs (rider dashboard, live tracking)
     path("delivery/", include("apps.delivery.urls", namespace="delivery")),
     path("api/delivery/", include("apps.delivery.api_urls", namespace="delivery-api")),
