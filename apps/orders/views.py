@@ -89,7 +89,11 @@ def _get_existing_cart(request: HttpRequest) -> Cart | None:
     return Cart.objects.filter(session_key=session_key, user__isnull=True).first()
 
 
-def _calculate_delivery_fee(subtotal: Decimal, address: Address | None = None) -> tuple[Decimal, bool]:
+def _calculate_delivery_fee(
+    subtotal: Decimal,
+    address: Address | None = None,
+    fallback_address_text: str = "",
+) -> tuple[Decimal, bool]:
     """Return (delivery_fee, needs_manual_review) using RestaurantSettings + MapsFacade."""
     settings_obj = RestaurantSettings.get_solo()
     if settings_obj.free_delivery_threshold and subtotal >= settings_obj.free_delivery_threshold:
@@ -98,8 +102,15 @@ def _calculate_delivery_fee(subtotal: Decimal, address: Address | None = None) -
     if settings_obj.delivery_fee_mode == DeliveryFeeMode.FLAT:
         return quantize_money(settings_obj.flat_delivery_fee), False
 
-    if address and address.latitude is not None and address.longitude is not None:
-        route = MapsFacade.evaluate_destination(address.latitude, address.longitude)
+    lat = address.latitude if address else None
+    lng = address.longitude if address else None
+    if (lat is None or lng is None) and fallback_address_text:
+        coords = MapsFacade.geocode_address(fallback_address_text)
+        if coords:
+            lat, lng = coords
+
+    if lat is not None and lng is not None:
+        route = MapsFacade.evaluate_destination(lat, lng)
         extra_km = max(Decimal("0.00"), route.distance_km - settings_obj.base_distance_km)
         fee = settings_obj.base_delivery_fee + (extra_km * settings_obj.per_km_fee)
         return quantize_money(fee), False
@@ -214,7 +225,7 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
 
     form_values = {
         "delivery_line1": request.POST.get("delivery_line1", "").strip() if request.method == "POST" else "",
-        "delivery_city": request.POST.get("delivery_city", "Accra").strip() if request.method == "POST" else "Accra",
+        "delivery_city": request.POST.get("delivery_city", "Takoradi").strip() if request.method == "POST" else "Takoradi",
         "payment_method": request.POST.get("payment_method", PaymentMethod.CASH) if request.method == "POST" else PaymentMethod.CASH,
         "promo_code": request.POST.get("promo_code", "").strip() if request.method == "POST" else "",
         "notes": request.POST.get("notes", "").strip() if request.method == "POST" else "",
@@ -228,7 +239,14 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
         else:
             selected_address = None
 
-    delivery_fee, needs_manual_review = _calculate_delivery_fee(subtotal, selected_address)
+    fallback_addr_text = ", ".join(
+        p for p in (form_values["delivery_line1"], form_values["delivery_city"], "Ghana") if p
+    )
+    delivery_fee, needs_manual_review = _calculate_delivery_fee(
+        subtotal,
+        selected_address,
+        fallback_address_text=fallback_addr_text if selected_address is None else "",
+    )
     discount_total = ZERO
 
     if request.method == "POST":
@@ -287,10 +305,10 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
                         selected_address.line1 if selected_address else form_values["delivery_line1"]
                     ),
                     delivery_city=(
-                        selected_address.city if selected_address else form_values["delivery_city"] or "Accra"
+                        selected_address.city if selected_address else form_values["delivery_city"] or "Takoradi"
                     ),
                     delivery_state=(
-                        selected_address.state if selected_address else "Greater Accra"
+                        selected_address.state if selected_address else "Greater Takoradi"
                     ),
                     notes=form_values["notes"] or None,
                     needs_manual_review=needs_manual_review,

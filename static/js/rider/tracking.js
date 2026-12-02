@@ -8,26 +8,37 @@
   const locationUrl = panel.dataset.locationUrl;
   const detailUrl = panel.dataset.detailUrl;
   const trackUrl = panel.dataset.trackUrl;
+  const geoapifyKey = (panel.dataset.geoapifyKey || "").trim();
   const fallbackUrl = mode === "rider" ? detailUrl : trackUrl;
   const restaurant = { lat: 5.603717, lng: -0.186964 };
 
   const map = L.map("delivery-map", { zoomControl: true }).setView([restaurant.lat, restaurant.lng], 13);
 
-  const TILE_URLS = {
+  const isRetina = window.devicePixelRatio > 1;
+  const CARTO_URLS = {
     light: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
     dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
   };
+  const GEOAPIFY_URLS = geoapifyKey
+    ? {
+        light: `https://maps.geoapify.com/v1/tile/osm-bright-smooth/{z}/{x}/{y}${isRetina ? "@2x" : ""}.png?apiKey=${encodeURIComponent(geoapifyKey)}`,
+        dark: `https://maps.geoapify.com/v1/tile/dark-matter-brown/{z}/{x}/{y}${isRetina ? "@2x" : ""}.png?apiKey=${encodeURIComponent(geoapifyKey)}`,
+      }
+    : null;
 
   let tileLayer = null;
   function applyMapTheme() {
     const isDark = document.documentElement.dataset.theme === "dark";
-    const nextUrl = isDark ? TILE_URLS.dark : TILE_URLS.light;
+    const urls = GEOAPIFY_URLS || CARTO_URLS;
+    const nextUrl = isDark ? urls.dark : urls.light;
     if (tileLayer && tileLayer._url === nextUrl) return;
     if (tileLayer) map.removeLayer(tileLayer);
     tileLayer = L.tileLayer(nextUrl, {
-      subdomains: "abcd",
+      subdomains: GEOAPIFY_URLS ? "abc" : "abcd",
       maxZoom: 20,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      attribution: GEOAPIFY_URLS
+        ? 'Powered by <a href="https://www.geoapify.com/" target="_blank">Geoapify</a> | &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        : '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
     }).addTo(map);
   }
 
@@ -170,12 +181,30 @@
     drawRoute();
   }
 
+  async function geocodeDestinationIfMissing() {
+    if (destinationMarker || !geoapifyKey) return;
+    const address = (panel.dataset.destinationAddress || "").trim();
+    if (!address) return;
+    try {
+      const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(address)}&filter=countrycode:gh&limit=1&format=json&apiKey=${encodeURIComponent(geoapifyKey)}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const json = await res.json();
+      const first = json?.results?.[0];
+      if (first && typeof first.lat === "number" && typeof first.lon === "number") {
+        updateDestination(first.lat, first.lon);
+      }
+    } catch (_) {
+      // Ignore network/offline geocode failures cleanly
+    }
+  }
+
   function renderPolyline(coords, isRealRoad) {
     if (routeLine) map.removeLayer(routeLine);
     routeLine = L.polyline(coords, {
       color: "#A87950",
-      weight: isRealRoad ? 4 : 3,
-      opacity: 0.9,
+      weight: isRealRoad ? 4.5 : 3,
+      opacity: 0.92,
       dashArray: isRealRoad ? null : "8 8",
     }).addTo(map);
     fitAllMarkers();
@@ -203,10 +232,35 @@
 
     renderPolyline(fallbackPoints, false);
 
-    // Upgrade to live driving route via OSRM when reachable
+    // Prefer Geoapify motorcycle routing when API key is configured; else OSRM
     try {
-      const url = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`;
-      const res = await fetch(url);
+      if (geoapifyKey) {
+        const gUrl = `https://api.geoapify.com/v1/routing?waypoints=${startLat},${startLng}|${endLat},${endLng}&mode=motorcycle&apiKey=${encodeURIComponent(geoapifyKey)}`;
+        const res = await fetch(gUrl);
+        if (res.ok) {
+          const json = await res.json();
+          const feature = json?.features?.[0];
+          const rawCoords = feature?.geometry?.coordinates;
+          const flatCoords =
+            feature?.geometry?.type === "MultiLineString" && Array.isArray(rawCoords)
+              ? rawCoords.flat()
+              : rawCoords;
+          if (Array.isArray(flatCoords) && flatCoords.length > 1) {
+            renderPolyline(
+              flatCoords.map(([lng, lat]) => [lat, lng]),
+              true
+            );
+            const seconds = Number(feature?.properties?.time || 0);
+            if (seconds > 0) {
+              updateEta(Math.max(5, Math.ceil(seconds / 60)));
+            }
+            return;
+          }
+        }
+      }
+
+      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`;
+      const res = await fetch(osrmUrl);
       if (res.ok) {
         const json = await res.json();
         const coords = json?.routes?.[0]?.geometry?.coordinates;
@@ -225,7 +279,7 @@
   function applySnapshot(data) {
     if (!data) return;
     if (data.status) updateStatus(data.status);
-    if (data.eta_minutes !== undefined) updateEta(data.eta_minutes);
+    if (data.eta_minutes !== undefined && data.eta_minutes !== null) updateEta(data.eta_minutes);
     if (data.current_lat || data.current_lng) updateRider(data.current_lat, data.current_lng);
     if (data.destination_lat || data.destination_lng) {
       updateDestination(data.destination_lat, data.destination_lng);
@@ -336,6 +390,7 @@
 
   updateDestination(panel.dataset.destinationLat, panel.dataset.destinationLng);
   updateRider(panel.dataset.riderLat, panel.dataset.riderLng);
+  geocodeDestinationIfMissing();
   fitAllMarkers();
 
   if (mode === "rider" && currentStatus === "IN_TRANSIT") startGps();

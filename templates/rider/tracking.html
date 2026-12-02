@@ -14,6 +14,7 @@
   data-destination-lat="{{ delivery.destination_lat|default_if_none:'' }}"
   data-destination-lng="{{ delivery.destination_lng|default_if_none:'' }}"
   data-destination-address="{{ delivery.destination_address|default:'' }}"
+  data-geoapify-key="{{ GEOAPIFY_API_KEY }}"
   data-rider-lat="{{ delivery.current_lat|default_if_none:'' }}"
   data-rider-lng="{{ delivery.current_lng|default_if_none:'' }}"
   data-track-url="{% url 'delivery-api:delivery-track' delivery.order_reference %}"
@@ -74,5 +75,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'js/rider/tracking.js' %}?v=2"></script>
+<script src="{% static 'js/rider/tracking.js' %}?v=3"></script>
 {% endblock %}

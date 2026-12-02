@@ -291,6 +291,7 @@ LOCATION_HISTORY_RETENTION_MINUTES = int(
 )
 RIDER_LOCATION_STALE_MINUTES = int(os.environ.get("RIDER_LOCATION_STALE_MINUTES", "15"))
 NOTIFICATION_SMS_GATEWAY_URL = os.environ.get("NOTIFICATION_SMS_GATEWAY_URL", "")
+GEOAPIFY_API_KEY = os.environ.get("GEOAPIFY_API_KEY", "").strip()
 
 # -----------------------------------------------------------------------------
 # Paystack & Email Configuration

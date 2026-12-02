@@ -186,6 +186,10 @@ def assign_delivery(
     destination_lat = destination_lat if destination_lat is not None else details["destination_lat"]
     destination_lng = destination_lng if destination_lng is not None else details["destination_lng"]
     destination_address = destination_address or details["destination_address"]
+    if (destination_lat is None or destination_lng is None) and destination_address:
+        geocoded = MapsFacade.geocode_address(destination_address)
+        if geocoded is not None:
+            destination_lat, destination_lng = geocoded
     lat, lng = _validate_coordinates(destination_lat, destination_lng)
 
     profile = _resolve_rider(rider)

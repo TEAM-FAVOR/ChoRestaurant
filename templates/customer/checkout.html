@@ -24,9 +24,9 @@
                 <label for="id_address_id">Saved delivery address</label>
                 <select id="id_address_id" name="address_id">
                     {% for addr in addresses %}
-                        <option value="{{ addr.pk }}" {% if selected_address and selected_address.pk == addr.pk %}selected{% endif %}>
-                            {{ addr.label }}{% if addr.is_default %} (Default){% endif %} — {{ addr.line1 }}, {{ addr.city }}
-                        </option>
+                    <option value="{{ addr.pk }}" {% if selected_address and selected_address.pk == addr.pk %}selected{% endif %}>
+                        {{ addr.label }}{% if addr.is_default %} (Default){% endif %} — {{ addr.line1 }}, {{ addr.city }}
+                    </option>
                     {% endfor %}
                     <option value="">Enter a different address below</option>
                 </select>
@@ -36,11 +36,21 @@
             <div class="auth-form-grid">
                 <div class="field">
                     <label for="id_delivery_line1">Street address {% if addresses %}(if new){% endif %}</label>
-                    <input id="id_delivery_line1" type="text" name="delivery_line1" value="{{ form_values.delivery_line1 }}" placeholder="e.g. 14 Independence Ave, Ridge">
+                    <input
+                        id="id_delivery_line1"
+                        type="text"
+                        name="delivery_line1"
+                        value="{{ form_values.delivery_line1 }}"
+                        placeholder="e.g. 14 Independence Ave, Ridge"
+                        autocomplete="street-address"
+                        data-geoapify-autocomplete
+                        data-geoapify-key="{{ GEOAPIFY_API_KEY }}"
+                        data-city-field="id_delivery_city"
+                    >
                 </div>
                 <div class="field">
                     <label for="id_delivery_city">City</label>
-                    <input id="id_delivery_city" type="text" name="delivery_city" value="{{ form_values.delivery_city|default:'Accra' }}" placeholder="Accra">
+                    <input id="id_delivery_city" type="text" name="delivery_city" value="{{ form_values.delivery_city|default:'Takoradi' }}" placeholder="Takoradi">
                 </div>
             </div>
 

@@ -181,6 +181,14 @@ def address_list_create_view(request: HttpRequest) -> HttpResponse:
         if form.is_valid():
             address = form.save(commit=False)
             address.user = request.user
+            if address.latitude is None or address.longitude is None:
+                from apps.core.maps import MapsFacade
+
+                coords = MapsFacade.geocode_address(
+                    ", ".join(p for p in (address.line1, address.city, address.state, address.country) if p)
+                )
+                if coords:
+                    address.latitude, address.longitude = coords
             address.save()
             messages.success(request, "Delivery address saved.")
             return redirect("accounts:addresses")

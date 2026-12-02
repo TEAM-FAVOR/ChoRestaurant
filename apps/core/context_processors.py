@@ -40,4 +40,5 @@ def restaurant_context(request) -> dict:
         "IS_RIDER": is_auth and user_role == "RIDER",
         "IS_ADMIN_ROLE": is_auth and (user_role == "ADMIN" or getattr(user, "is_superuser", False)),
         "CART_ITEM_COUNT": _cart_item_count(request),
+        "GEOAPIFY_API_KEY": getattr(settings, "GEOAPIFY_API_KEY", ""),
     }
