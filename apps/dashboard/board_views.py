@@ -29,6 +29,9 @@ def board_page(request):
     if not ad.is_dashboard_user(user):
         return HttpResponseForbidden("Staff access only.")
     context = {
+        "active": "board",
+        "user_role": ad.user_role(user),
+        "currency": ad.currency_code(),
         "poll_seconds": ad.BOARD_POLL_SECONDS,
         "ws_url": getattr(settings, "DASHBOARD_WS_URL", ""),
     }

@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
 <link rel="stylesheet" href="{% static 'css/admin/glass-system.css' %}">
 <link rel="stylesheet" href="{% static 'css/shared/auth.css' %}">
+{% block extra_css %}{% endblock %}
 </head>
 <body>
 
@@ -111,6 +112,7 @@
 </div>
 
 <script src="{% static 'js/admin/dashboard.js' %}" defer></script>
+{% block extra_js %}{% endblock %}
 </body>
 </html>
 
