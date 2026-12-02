@@ -306,15 +306,19 @@ EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = get_env_bool("EMAIL_USE_TLS", True)
 EMAIL_USE_SSL = get_env_bool("EMAIL_USE_SSL", False)
-_default_email_backend = (
-    "django.core.mail.backends.smtp.EmailBackend"
-    if EMAIL_HOST
-    else "django.core.mail.backends.console.EmailBackend"
-)
-EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", _default_email_backend)
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
+_configured_email_backend = os.environ.get("EMAIL_BACKEND", "").strip()
+if EMAIL_HOST and (
+    not _configured_email_backend
+    or _configured_email_backend == "django.core.mail.backends.console.EmailBackend"
+):
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+elif _configured_email_backend:
+    EMAIL_BACKEND = _configured_email_backend
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # SMS Providers: console (local dev), arkesel (Ghana), hubtel (Ghana), twilio, webhook
-SMS_PROVIDER = os.environ.get("SMS_PROVIDER", "console").strip().lower()
 SMS_SENDER_ID = os.environ.get("SMS_SENDER_ID", "ChoKitchen").strip()
 ARKESEL_API_KEY = os.environ.get("ARKESEL_API_KEY", "").strip()
 HUBTEL_CLIENT_ID = os.environ.get("HUBTEL_CLIENT_ID", "").strip()
@@ -323,6 +327,20 @@ TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
 TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
 TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "").strip()
 SMS_GATEWAY_API_KEY = os.environ.get("SMS_GATEWAY_API_KEY", "").strip()
+_configured_sms_provider = os.environ.get("SMS_PROVIDER", "").strip().lower()
+if not _configured_sms_provider or _configured_sms_provider == "console":
+    if ARKESEL_API_KEY:
+        SMS_PROVIDER = "arkesel"
+    elif HUBTEL_CLIENT_ID and HUBTEL_CLIENT_SECRET:
+        SMS_PROVIDER = "hubtel"
+    elif TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER:
+        SMS_PROVIDER = "twilio"
+    elif NOTIFICATION_SMS_GATEWAY_URL:
+        SMS_PROVIDER = "webhook"
+    else:
+        SMS_PROVIDER = "console"
+else:
+    SMS_PROVIDER = _configured_sms_provider
 
 # Default primary key field type (Matches BIGSERIAL in schema.sql)
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

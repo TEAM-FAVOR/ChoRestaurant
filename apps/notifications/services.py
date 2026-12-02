@@ -78,7 +78,11 @@ def enqueue_notification(
     }
     if getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
         return send_user_notification.apply(kwargs=task_kwargs, throw=False)
-    return send_user_notification.apply_async(kwargs=task_kwargs)
+    try:
+        return send_user_notification.apply_async(kwargs=task_kwargs)
+    except Exception:
+        # Fall back to immediate local dispatch when Redis/Celery broker is offline
+        return send_user_notification.apply(kwargs=task_kwargs, throw=False)
 
 
 def notify_users(

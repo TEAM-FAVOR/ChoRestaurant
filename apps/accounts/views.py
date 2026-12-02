@@ -59,6 +59,8 @@ def register_view(request: HttpRequest) -> HttpResponse:
         if form.is_valid():
             guest_session_key = request.session.session_key
             user = form.save()
+            if user.phone:
+                CustomerProfile.objects.filter(user=user).update(notify_sms=True)
             login(request, user)
             from apps.orders.views import merge_guest_cart_into_user_cart
 
