@@ -239,10 +239,13 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
     default_address = next((a for a in addresses if a.is_default), addresses[0] if addresses else None)
     subtotal = quantize_money(sum((i.line_total for i in items), ZERO))
 
+    from apps.payments.services import is_paystack_configured
+
+    default_pm = PaymentMethod.CARD if is_paystack_configured() else PaymentMethod.CASH
     form_values = {
         "delivery_line1": request.POST.get("delivery_line1", "").strip() if request.method == "POST" else "",
         "delivery_city": request.POST.get("delivery_city", "Takoradi").strip() if request.method == "POST" else "Takoradi",
-        "payment_method": request.POST.get("payment_method", PaymentMethod.CASH) if request.method == "POST" else PaymentMethod.CASH,
+        "payment_method": request.POST.get("payment_method", default_pm) if request.method == "POST" else default_pm,
         "promo_code": request.POST.get("promo_code", "").strip() if request.method == "POST" else "",
         "notes": request.POST.get("notes", "").strip() if request.method == "POST" else "",
     }
@@ -444,8 +447,7 @@ def order_detail_view(request: HttpRequest, reference: str) -> HttpResponse:
     latest_payment = Payment.objects.filter(order=order).first()
     is_paid = Payment.objects.filter(order=order, status=PaymentStatus.SUCCESS).exists()
     can_pay_online = (
-        order.payment_method == PaymentMethod.CARD
-        and order.status != OrderStatus.CANCELLED
+        order.status not in (OrderStatus.CANCELLED, OrderStatus.DELIVERED)
         and not is_paid
         and order.total > ZERO
         and is_paystack_configured()

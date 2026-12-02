@@ -58,8 +58,8 @@
                 <div class="field">
                     <label for="id_payment_method">Payment method</label>
                     <select id="id_payment_method" name="payment_method">
-                        <option value="CASH" {% if form_values.payment_method == 'CASH' %}selected{% endif %}>Cash on Delivery</option>
                         <option value="CARD" {% if form_values.payment_method == 'CARD' %}selected{% endif %}>Mobile Money / Card (Paystack)</option>
+                        <option value="CASH" {% if form_values.payment_method == 'CASH' %}selected{% endif %}>Cash on Delivery</option>
                     </select>
                 </div>
                 <div class="field">
@@ -73,8 +73,23 @@
                 <textarea id="id_notes" name="notes" rows="2" placeholder="Extra spicy, call on arrival, gate code…">{{ form_values.notes }}</textarea>
             </div>
 
-            <button type="submit" class="auth-submit">Place order · {{ CURRENCY_SYMBOL }}{{ total|floatformat:2 }}</button>
+            <button type="submit" class="auth-submit" id="checkout-submit-btn">
+                {% if form_values.payment_method == 'CARD' %}Pay with Paystack{% else %}Place Cash Order{% endif %} · {{ CURRENCY_SYMBOL }}{{ total|floatformat:2 }}
+            </button>
         </form>
+        <script>
+        (function () {
+            var sel = document.getElementById("id_payment_method");
+            var btn = document.getElementById("checkout-submit-btn");
+            if (!sel || !btn) return;
+            var totalLabel = "{{ CURRENCY_SYMBOL }}{{ total|floatformat:2 }}";
+            function sync() {
+                btn.textContent = (sel.value === "CARD" ? "Pay with Paystack · " : "Place Cash Order · ") + totalLabel;
+            }
+            sel.addEventListener("change", sync);
+            sync();
+        })();
+        </script>
     </section>
 
     <aside class="glass-panel">

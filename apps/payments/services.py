@@ -13,7 +13,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.orders.models import Order, OrderStatus, OrderStatusHistory
+from apps.orders.models import Order, OrderStatus, OrderStatusHistory, PaymentMethod
 from apps.payments.models import Payment, PaymentStatus
 
 logger = logging.getLogger(__name__)
@@ -177,11 +177,20 @@ def verify_paystack_payment(reference: str) -> Payment:
             )
 
             order = payment.order
+            order_update_fields = []
+            if order.payment_method != PaymentMethod.CARD:
+                order.payment_method = PaymentMethod.CARD
+                order_update_fields.append("payment_method")
             if order.status == OrderStatus.PENDING:
                 order.status = OrderStatus.CONFIRMED
+                order_update_fields.append("status")
                 if order.confirmed_at is None:
                     order.confirmed_at = now
-                order.save(update_fields=["status", "confirmed_at", "updated_at"])
+                    order_update_fields.append("confirmed_at")
+            if order_update_fields:
+                order_update_fields.append("updated_at")
+                order.save(update_fields=order_update_fields)
+            if "status" in order_update_fields:
                 OrderStatusHistory.objects.create(
                     order=order,
                     status=OrderStatus.CONFIRMED,
