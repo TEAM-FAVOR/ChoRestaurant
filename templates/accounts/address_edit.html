@@ -1,0 +1,32 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Edit Address{% endblock %}
+
+{% block content %}
+<div class="account-container" style="max-width:640px;">
+    <section class="glass-panel">
+        <h2>Edit address: {{ address.label }}</h2>
+        <p class="sub">Update your saved delivery location details.</p>
+
+        <form method="post" class="auth-form" novalidate>
+            {% csrf_token %}
+            {% for f in form %}
+                {% if f.field.widget.input_type == "checkbox" %}
+                    <label class="field-check">{{ f }} <span>{{ f.label }}</span></label>
+                {% else %}
+                    <div class="field">
+                        <label for="{{ f.id_for_label }}">{{ f.label }}</label>
+                        {{ f }}
+                        {% if f.errors %}<ul class="field-errors">{% for e in f.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+            <button class="auth-submit" type="submit">Update address</button>
+        </form>
+
+        <div class="auth-footer-note">
+            <a href="{% url 'accounts:addresses' %}">← Back to saved addresses</a>
+        </div>
+    </section>
+</div>
+{% endblock %}

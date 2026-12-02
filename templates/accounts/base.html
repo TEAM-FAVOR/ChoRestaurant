@@ -1,0 +1,80 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#513323">
+<title>{% block title %}Account{% endblock %} | ChoRestaurant</title>
+<link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin/glass-system.css' %}">
+<link rel="stylesheet" href="{% static 'css/shared/auth.css' %}">
+</head>
+<body>
+
+<svg class="icon-library" aria-hidden="true">
+<defs>
+<symbol id="chef" viewBox="0 0 24 24"><path d="M6 14a4 4 0 1 1 2-7.5A4 4 0 0 1 16 6.5 4 4 0 1 1 18 14v6H6z"/><path d="M6 17h12"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></symbol>
+</defs>
+</svg>
+
+<div class="auth-page">
+    <header class="auth-topbar">
+        <a class="auth-brand-inline" href="{% if user.is_authenticated and user.role == 'ADMIN' or user.is_authenticated and user.role == 'STAFF' %}{% url 'dashboard:home' %}{% elif user.is_authenticated and user.role == 'RIDER' %}{% url 'delivery:rider-dashboard' %}{% else %}{% url 'accounts:login' %}{% endif %}">
+            <span class="brand-mark"><svg class="i"><use href="#chef"/></svg></span>
+            <span>
+                <strong>ChoRestaurant</strong>
+                <small>Ordering &amp; Delivery Platform</small>
+            </span>
+        </a>
+
+        <div class="auth-top-actions">
+            {% if user.is_authenticated %}
+                {% if user.role == "ADMIN" or user.role == "STAFF" or user.is_staff %}
+                    <a class="auth-nav-link" href="{% url 'dashboard:home' %}">Dashboard</a>
+                    <a class="auth-nav-link" href="{% url 'dashboard:orders-board' %}">Live Orders</a>
+                {% elif user.role == "RIDER" %}
+                    <a class="auth-nav-link" href="{% url 'delivery:rider-dashboard' %}">Rider Dashboard</a>
+                {% endif %}
+                <a class="auth-nav-link" href="{% url 'accounts:profile' %}">Profile</a>
+                <a class="auth-nav-link" href="{% url 'accounts:addresses' %}">Addresses</a>
+                <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+                    {% csrf_token %}
+                    <button type="submit" class="auth-nav-link" style="cursor:pointer;">Sign out</button>
+                </form>
+            {% endif %}
+            <button class="theme" id="theme" type="button" aria-label="Toggle colour theme">
+                <span class="theme-icon">◐</span>
+                <span>Appearance</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="auth-stage">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="auth-page-footer">
+        <span>ChoRestaurant</span>
+        <span>Restaurant Ordering &amp; Delivery Management</span>
+    </footer>
+</div>
+
+<script src="{% static 'js/admin/dashboard.js' %}" defer></script>
+<script>
+document.querySelectorAll("[data-toggle-password]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+        var input = document.getElementById(btn.getAttribute("data-toggle-password"));
+        if (!input) return;
+        var reveal = input.type === "password";
+        input.type = reveal ? "text" : "password";
+        btn.textContent = reveal ? "Hide" : "Show";
+        btn.setAttribute("aria-pressed", reveal ? "true" : "false");
+    });
+});
+</script>
+</body>
+</html>

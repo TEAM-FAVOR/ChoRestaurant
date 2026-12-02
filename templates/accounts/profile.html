@@ -1,0 +1,85 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="account-container">
+    {% if messages %}
+        <div style="display:grid; gap:8px;">
+            {% for message in messages %}
+                <div class="auth-alert auth-alert-info">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="account-grid">
+        <section class="glass-panel">
+            <h2>Profile details</h2>
+            <p class="sub">Signed in as <strong>{{ user.username }}</strong> · <span class="role-indicator">{{ user.role }}</span></p>
+
+            <form method="post" class="auth-form" novalidate>
+                {% csrf_token %}
+                <div class="auth-form-grid">
+                    <div class="field">
+                        <label for="{{ user_form.first_name.id_for_label }}">First name</label>
+                        {{ user_form.first_name }}
+                        {% if user_form.first_name.errors %}<ul class="field-errors">{% for e in user_form.first_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                    <div class="field">
+                        <label for="{{ user_form.last_name.id_for_label }}">Last name</label>
+                        {{ user_form.last_name }}
+                        {% if user_form.last_name.errors %}<ul class="field-errors">{% for e in user_form.last_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                </div>
+
+                <div class="auth-form-grid">
+                    <div class="field">
+                        <label for="{{ user_form.email.id_for_label }}">Email</label>
+                        {{ user_form.email }}
+                        {% if user_form.email.errors %}<ul class="field-errors">{% for e in user_form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                    <div class="field">
+                        <label for="{{ user_form.phone.id_for_label }}">Phone</label>
+                        {{ user_form.phone }}
+                        {% if user_form.phone.errors %}<ul class="field-errors">{% for e in user_form.phone.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                </div>
+
+                {% if pref_form %}
+                    <div style="display:grid; gap:10px; padding-top:6px;">
+                        <label class="field-check">{{ pref_form.notify_email }} <span>Receive email order notifications</span></label>
+                        <label class="field-check">{{ pref_form.notify_sms }} <span>Receive SMS delivery alerts</span></label>
+                    </div>
+                {% endif %}
+
+                <button class="auth-submit" type="submit">Save changes</button>
+            </form>
+        </section>
+
+        <section class="glass-panel">
+            <h2>Saved addresses ({{ addresses|length }})</h2>
+            <p class="sub">Your saved delivery locations for faster checkout.</p>
+
+            {% if addresses %}
+                <div class="address-list">
+                    {% for addr in addresses %}
+                        <div class="address-card">
+                            <div>
+                                <strong>{{ addr.label }}</strong>
+                                {% if addr.is_default %}<span class="address-badge">Default</span>{% endif %}
+                                <div class="field-help">{{ addr.line1 }}, {{ addr.city }}, {{ addr.state }}</div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="field-help">No delivery addresses saved yet.</p>
+            {% endif %}
+
+            <div class="auth-footer-note">
+                <a href="{% url 'accounts:addresses' %}">Manage delivery addresses →</a>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

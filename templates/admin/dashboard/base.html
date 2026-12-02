@@ -8,6 +8,7 @@
 <title>{% block title %}Dashboard{% endblock %} | ChoRestaurant</title>
 <link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
 <link rel="stylesheet" href="{% static 'css/admin/glass-system.css' %}">
+<link rel="stylesheet" href="{% static 'css/shared/auth.css' %}">
 </head>
 <body>
 
@@ -61,13 +62,17 @@
     </nav>
 
     <div class="sidebar-bottom">
-        <div class="sidebar-profile">
+        <a class="sidebar-profile" href="{% url 'accounts:profile' %}" style="text-decoration:none; color:inherit;">
             <div class="profile-avatar">{{ user.get_username|first|upper }}</div>
             <div class="profile-copy">
                 <strong>{{ user.get_username }}</strong>
                 <small>{{ user_role }}</small>
             </div>
-        </div>
+        </a>
+        <form method="post" action="{% url 'accounts:logout' %}" class="sidebar-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-logout-btn">Sign out</button>
+        </form>
         <div class="sidebar-caption">ChoRestaurant Management</div>
     </div>
 </aside>

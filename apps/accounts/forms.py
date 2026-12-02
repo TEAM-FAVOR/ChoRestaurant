@@ -29,13 +29,25 @@ class CustomerRegistrationForm(UserCreationForm):
 
 class EmailOrUsernameLoginForm(forms.Form):
     identifier = forms.CharField(
-        label="Username or Email",
+        label="Username or email",
         max_length=254,
+        widget=forms.TextInput(
+            attrs={
+                "placeholder": "Enter your username or email",
+                "autocomplete": "username",
+                "autofocus": True,
+            }
+        ),
     )
     password = forms.CharField(
         label="Password",
         strip=False,
-        widget=forms.PasswordInput,
+        widget=forms.PasswordInput(
+            attrs={
+                "placeholder": "Enter your password",
+                "autocomplete": "current-password",
+            }
+        ),
     )
 
     def __init__(self, request=None, *args, **kwargs):
