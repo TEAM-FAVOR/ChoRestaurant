@@ -1,0 +1,17 @@
+{% extends "admin/dashboard/base.html" %}
+{% block title %}Campaigns{% endblock %}
+{% block heading %}Campaigns{% endblock %}
+{% block content %}
+<p><a class="btn" href="{% url 'dashboard:campaign_create' %}">New campaign</a></p>
+<div class="card"><div class="scroll"><table>
+<tr><th>Title</th><th>Discount</th><th>Runs</th><th>Status</th><th></th></tr>
+{% for c in campaigns %}<tr>
+  <td><b>{{ c.title }}</b></td>
+  <td>{% if c.discount_type == "PERCENTAGE" %}{{ c.discount_value|floatformat:"-2" }}%{% else %}{{ currency }} {{ c.discount_value|floatformat:2 }}{% endif %}</td>
+  <td>{{ c.start_date|date:"j M Y H:i" }} to {{ c.end_date|date:"j M Y H:i" }}</td>
+  <td>{% if not c.is_active %}<span class="pill mute">Inactive</span>{% elif c.running %}<span class="pill good">Running</span>{% else %}<span class="pill warn">Not running</span>{% endif %}</td>
+  <td><a class="ghost" href="{% url 'dashboard:campaign_edit' c.pk %}">Edit</a></td>
+</tr>{% empty %}<tr><td colspan="5" class="sm">No campaigns yet.</td></tr>{% endfor %}
+</table></div></div>
+<div class="note">Banner images are stored as a URL or path for now. Uploading to Cloudinary comes with Dev 1's media setup.</div>
+{% endblock %}

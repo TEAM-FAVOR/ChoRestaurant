@@ -1,0 +1,170 @@
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from apps import dev5_adapter as adapter
+from apps.core.permissions import role_required
+from apps.promotions.models import Campaign, PromoCode
+from apps.reviews import services as review_services
+from apps.reviews.models import Rating, Review
+
+from . import selectors
+from .forms import CampaignForm, PromoCodeForm
+
+ADMIN = adapter.DASHBOARD_ADMIN_ROLES
+STAFF = adapter.STAFF_AREA_ROLES
+
+
+def _ctx(request, active, **extra):
+    return {"active": active, "user_role": adapter.user_role(request.user),
+            "currency": adapter.currency_code(), **extra}
+
+
+@role_required(*STAFF)
+def home(request):
+    if adapter.user_role(request.user) in ADMIN:
+        return redirect("dashboard:reports")
+    return redirect("dashboard:staff_home")
+
+
+# ----- staff ------------------------------------------------------------------
+@role_required(*STAFF)
+def staff_home(request):
+    today = timezone.localdate()
+    rows = selectors.load_orders(today, today)
+    return render(request, "staff/home.html", _ctx(
+        request, "staff", today=today, summary=selectors.revenue_summary(rows),
+        statuses=selectors.status_breakdown(rows), mock=selectors.using_mock()))
+
+
+# ----- reports ----------------------------------------------------------------
+def _days(value):
+    return int(value) if value in ("7", "14", "30") else 14
+
+
+@role_required(*ADMIN)
+def reports(request):
+    days = _days(request.GET.get("days"))
+    status = request.GET.get("status", "")
+    start, end = selectors.date_range(days)
+    rows = selectors.load_orders(start, end)
+    if status in adapter.ORDER_STATUSES:
+        rows = [r for r in rows if r["status"] == status]
+    else:
+        status = ""
+    return render(request, "admin/dashboard/reports.html", _ctx(
+        request, "reports", days=days, status=status, start=start, end=end,
+        all_statuses=adapter.ORDER_STATUSES, summary=selectors.revenue_summary(rows),
+        daily=selectors.daily_sales(rows, start, end), breakdown=selectors.status_breakdown(rows),
+        popular=selectors.popular_food(selectors.load_order_items(start, end)),
+        reviews=selectors.review_analytics(), mock=selectors.using_mock()))
+
+
+# ----- generic create/edit ----------------------------------------------------
+def _edit(request, form_class, instance, title, back, saved, active, before_save=None):
+    form = form_class(request.POST or None, instance=instance)
+    if request.method == "POST" and form.is_valid():
+        obj = form.save(commit=False)
+        if before_save:
+            before_save(obj)
+        obj.save()
+        form.save_m2m()
+        messages.success(request, saved)
+        return redirect(back)
+    return render(request, "admin/dashboard/form.html",
+                  _ctx(request, active, form=form, title=title, back=reverse(back)))
+
+
+# ----- promotions -------------------------------------------------------------
+@role_required(*ADMIN)
+def promo_list(request):
+    now = timezone.now()
+    promos = list(PromoCode.objects.select_related("campaign"))
+    for p in promos:
+        p.status_label, p.status_tone = selectors.promo_status(p, now)
+    return render(request, "admin/dashboard/promo_list.html", _ctx(request, "promos", promos=promos))
+
+
+@role_required(*ADMIN)
+def promo_create(request):
+    return _edit(request, PromoCodeForm, None, "New promo code", "dashboard:promos", "Promo code created.", "promos")
+
+
+@role_required(*ADMIN)
+def promo_edit(request, pk):
+    return _edit(request, PromoCodeForm, get_object_or_404(PromoCode, pk=pk), "Edit promo code",
+                 "dashboard:promos", "Promo code saved.", "promos")
+
+
+@role_required(*ADMIN)
+@require_POST
+def promo_toggle(request, pk):
+    promo = get_object_or_404(PromoCode, pk=pk)
+    promo.is_active = not promo.is_active
+    promo.save()
+    messages.success(request, f"{promo.code} is now {'active' if promo.is_active else 'inactive'}.")
+    return redirect("dashboard:promos")
+
+
+@role_required(*ADMIN)
+def campaign_list(request):
+    now = timezone.now()
+    campaigns = list(Campaign.objects.all())
+    for c in campaigns:
+        c.running = c.is_running(now)
+    return render(request, "admin/dashboard/campaign_list.html", _ctx(request, "campaigns", campaigns=campaigns))
+
+
+@role_required(*ADMIN)
+def campaign_create(request):
+    def set_owner(obj):
+        obj.created_by = request.user
+    return _edit(request, CampaignForm, None, "New campaign", "dashboard:campaigns",
+                 "Campaign created.", "campaigns", before_save=set_owner)
+
+
+@role_required(*ADMIN)
+def campaign_edit(request, pk):
+    return _edit(request, CampaignForm, get_object_or_404(Campaign, pk=pk), "Edit campaign",
+                 "dashboard:campaigns", "Campaign saved.", "campaigns")
+
+
+# ----- review moderation ------------------------------------------------------
+@role_required(*ADMIN)
+def review_list(request):
+    state = request.GET.get("state", "all")
+    qs = Review.objects.select_related("customer")
+    if state == "visible":
+        qs = qs.filter(is_visible=True)
+    elif state == "hidden":
+        qs = qs.filter(is_visible=False)
+    else:
+        state = "all"
+    rating = request.GET.get("rating", "")
+    if rating in Rating.values:
+        qs = qs.filter(overall_rating=rating)
+    else:
+        rating = ""
+    return render(request, "admin/dashboard/reviews.html", _ctx(
+        request, "reviews", reviews=qs, state=state, rating=rating, ratings=Rating.choices,
+        stats=selectors.review_analytics()))
+
+
+@role_required(*ADMIN)
+@require_POST
+def review_hide(request, pk):
+    review = get_object_or_404(Review, pk=pk)
+    review_services.hide_review(review=review, staff_user=request.user,
+                                reason=request.POST.get("reason", "").strip()[:200])
+    messages.success(request, "Review hidden. It is kept, not deleted.")
+    return redirect("dashboard:reviews")
+
+
+@role_required(*ADMIN)
+@require_POST
+def review_restore(request, pk):
+    review_services.restore_review(review=get_object_or_404(Review, pk=pk))
+    messages.success(request, "Review restored.")
+    return redirect("dashboard:reviews")

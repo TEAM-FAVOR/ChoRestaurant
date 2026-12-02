@@ -1,0 +1,43 @@
+{% extends "admin/dashboard/base.html" %}
+{% block title %}Reports{% endblock %}
+{% block heading %}Reports{% endblock %}
+{% block content %}
+{% if mock %}<div class="note">Showing sample data. Real figures appear once the orders app is installed.</div>{% endif %}
+<form method="get" class="bar">
+  <a class="chip {% if days == 7 %}on{% endif %}" href="?days=7&status={{ status }}">Last 7 days</a>
+  <a class="chip {% if days == 14 %}on{% endif %}" href="?days=14&status={{ status }}">Last 14 days</a>
+  <a class="chip {% if days == 30 %}on{% endif %}" href="?days=30&status={{ status }}">Last 30 days</a>
+  <input type="hidden" name="days" value="{{ days }}">
+  <select name="status" onchange="this.form.submit()" style="width:auto">
+    <option value="">All statuses</option>
+    {% for s in all_statuses %}<option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <noscript><button class="btn">Filter</button></noscript>
+</form>
+<div class="grid">
+  <div class="kpi"><span>Delivered revenue</span><b>{{ currency }} {{ summary.revenue|floatformat:"2g" }}</b></div>
+  <div class="kpi"><span>Orders</span><b>{{ summary.orders }}</b></div>
+  <div class="kpi"><span>Average order</span><b>{{ currency }} {{ summary.avg_order|floatformat:"2g" }}</b></div>
+  <div class="kpi"><span>Cancelled</span><b>{{ summary.cancel_rate }}%</b></div>
+</div>
+<div class="two">
+  <div class="card"><h2>Daily revenue</h2>
+    <div class="bars">{% for d in daily %}<i class="revenue-bar trend-{{ d.trend }}" data-trend="{{ d.trend }}" title="{{ d.day|date:'j M' }}: {{ currency }} {{ d.revenue|floatformat:2 }} · {{ d.change_label }}" style="height:{{ d.pct }}%"></i>{% endfor %}</div>
+    <div class="axis"><span>{{ start|date:"j M" }}</span><span>{{ end|date:"j M" }}</span></div>
+  </div>
+  <div class="card"><h2>Popular food</h2>
+    {% for f in popular %}<div class="row"><span>{{ f.name }}</span><b>{{ f.quantity }}</b><div class="track"><i style="width:{{ f.pct }}%"></i></div></div>
+    {% empty %}<p class="sm">No items in this range.</p>{% endfor %}
+  </div>
+</div>
+<div class="two">
+  <div class="card"><h2>Order status</h2>
+    {% for s, n in breakdown %}<div class="row"><span>{{ s }}</span><b>{{ n }}</b></div>{% empty %}<p class="sm">No orders in this range.</p>{% endfor %}
+  </div>
+  <div class="card"><h2>Review analytics</h2>
+    <p class="sm">{{ reviews.averages.count }} visible reviews, {{ reviews.hidden }} hidden. Averages (1 to 5): overall {{ reviews.averages.overall|default:"-" }}, food {{ reviews.averages.food|default:"-" }}, service {{ reviews.averages.service|default:"-" }}.</p>
+    {% for r in reviews.distribution %}<div class="row"><span>{{ r.label }}</span><b>{{ r.count }}</b><div class="track"><i style="width:{{ r.pct }}%"></i></div></div>{% endfor %}
+  </div>
+</div>
+<div class="note">Revenue counts DELIVERED orders only (same rule as vw_daily_sales). With a status filter, other statuses show zero revenue.</div>
+{% endblock %}

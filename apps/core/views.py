@@ -383,6 +383,9 @@ def api_root_view(request):
                 "deliveries": request.build_absolute_uri(reverse("delivery-api:delivery-list-create")),
                 "available_riders": request.build_absolute_uri(reverse("delivery-api:riders-available")),
                 "notifications": request.build_absolute_uri(reverse("notifications-api:notification-list")),
+                "dashboard_report_summary": request.build_absolute_uri(reverse("dashboard:report-summary")),
+                "dashboard_orders_board": request.build_absolute_uri(reverse("dashboard:orders-board-feed")),
+                "dashboard_reviews": request.build_absolute_uri(reverse("dashboard:reviews-feed")),
             },
         }
     )

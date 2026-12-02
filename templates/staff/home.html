@@ -1,0 +1,14 @@
+{% extends "admin/dashboard/base.html" %}
+{% block title %}Today{% endblock %}
+{% block heading %}Today{% endblock %}
+{% block content %}
+{% if mock %}<div class="note">Showing sample data. The live order board arrives with Dev 3's order services.</div>{% endif %}
+<div class="grid">
+  <div class="kpi"><span>Orders today</span><b>{{ summary.orders }}</b></div>
+  <div class="kpi"><span>Delivered</span><b>{{ summary.delivered }}</b></div>
+  <div class="kpi"><span>Cancelled</span><b>{{ summary.cancelled }}</b></div>
+</div>
+<div class="card"><h2>By status</h2>
+  {% for s, n in statuses %}<div class="row"><span>{{ s }}</span><b>{{ n }}</b></div>{% empty %}<p class="sm">No orders yet today.</p>{% endfor %}
+</div>
+{% endblock %}

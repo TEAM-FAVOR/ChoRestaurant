@@ -33,6 +33,8 @@ urlpatterns = [
         "api/notifications/",
         include("apps.notifications.api_urls", namespace="notifications-api"),
     ),
+    # Developer 5: Admin/staff dashboard, live order board, reports, promotions, reviews
+    path("dashboard/", include("apps.dashboard.urls")),
 ]
 
 if settings.DEBUG:

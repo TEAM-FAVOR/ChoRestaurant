@@ -81,5 +81,12 @@ def get_order_delivery_details(order_reference: str) -> dict:
     if address is not None:
         result["destination_address"] = str(address)
     else:
-        result["destination_address"] = getattr(order, "delivery_address_text", "") or ""
+        snapshot = getattr(order, "delivery_address_text", "") or ""
+        if not snapshot:
+            parts = [
+                getattr(order, field, "") or ""
+                for field in ("delivery_line1", "delivery_city", "delivery_state")
+            ]
+            snapshot = ", ".join(part for part in parts if part)
+        result["destination_address"] = snapshot
     return result
