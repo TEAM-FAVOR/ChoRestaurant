@@ -110,7 +110,7 @@ def login_view(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "accounts/login.html",
-        {"form": form, "next": next_url},
+        {"nav": "login", "form": form, "next": next_url},
         status=status_code,
     )
 
@@ -163,6 +163,7 @@ def profile_view(request: HttpRequest) -> HttpResponse:
         request,
         "accounts/profile.html",
         {
+            "nav": "profile",
             "user_form": user_form,
             "pref_form": pref_form,
             "addresses": user.addresses.all(),
@@ -195,7 +196,7 @@ def address_list_create_view(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "accounts/addresses.html",
-        {"form": form, "addresses": addresses},
+        {"nav": "addresses", "form": form, "addresses": addresses},
         status=status_code,
     )
 
@@ -224,7 +225,7 @@ def address_edit_view(request: HttpRequest, pk: int) -> HttpResponse:
     return render(
         request,
         "accounts/address_edit.html",
-        {"form": form, "address": address},
+        {"nav": "addresses", "form": form, "address": address},
         status=status_code,
     )
 

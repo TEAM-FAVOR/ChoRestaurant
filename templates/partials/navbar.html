@@ -1,0 +1,46 @@
+<header class="store-nav">
+    <a class="store-brand" href="{% if user.is_authenticated and IS_STAFF_ROLE %}{% url 'dashboard:home' %}{% elif user.is_authenticated and IS_RIDER %}{% url 'delivery:rider-dashboard' %}{% else %}{% url 'home' %}{% endif %}">
+        <span class="brand-mark"><svg class="i"><use href="#chef"/></svg></span>
+        <span>
+            <strong>{{ RESTAURANT_NAME }}</strong>
+            <small>Fresh Ghanaian &amp; Continental Kitchen</small>
+        </span>
+    </a>
+
+    <nav class="store-links" aria-label="Main navigation">
+        <a class="store-link {% if nav == 'home' %}on{% endif %}" href="{% url 'home' %}">Home</a>
+        <a class="store-link {% if nav == 'menu' %}on{% endif %}" href="{% url 'menu:menu-list' %}">Menu</a>
+        {% if user.is_authenticated %}
+            {% if IS_STAFF_ROLE %}
+                <a class="store-link" href="{% url 'dashboard:home' %}">Dashboard</a>
+            {% elif IS_RIDER %}
+                <a class="store-link" href="{% url 'delivery:rider-dashboard' %}">Rider Portal</a>
+            {% else %}
+                <a class="store-link {% if nav == 'orders' %}on{% endif %}" href="{% url 'orders:order-list' %}">My Orders</a>
+                <a class="store-link {% if nav == 'profile' or nav == 'addresses' %}on{% endif %}" href="{% url 'accounts:profile' %}">Profile</a>
+            {% endif %}
+        {% endif %}
+
+        {% if not user.is_authenticated or IS_CUSTOMER %}
+        <a class="store-cart-pill" href="{% url 'orders:cart' %}">
+            <svg class="i" style="width:16px;height:16px;"><use href="#bag"/></svg>
+            <span>Cart</span>
+            <span class="store-cart-badge">{{ CART_ITEM_COUNT|default:0 }}</span>
+        </a>
+        {% endif %}
+
+        {% if user.is_authenticated %}
+            <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="store-link" style="background:transparent;cursor:pointer;">Sign out</button>
+            </form>
+        {% else %}
+            <a class="store-link {% if nav == 'login' %}on{% endif %}" href="{% url 'accounts:login' %}">Sign in</a>
+        {% endif %}
+
+        <button class="theme" id="theme" type="button" aria-label="Toggle colour theme">
+            <span class="theme-icon">◐</span>
+            <span>Appearance</span>
+        </button>
+    </nav>
+</header>
