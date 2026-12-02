@@ -229,6 +229,12 @@ def staff_rider_verify(request, pk):
     profile = get_object_or_404(RiderProfile.objects.select_related("user"), pk=pk)
     try:
         delivery_services.set_rider_verification(profile, not profile.is_verified, actor=request.user)
+        try:
+            from apps.notifications.events import notify_rider_verification
+
+            notify_rider_verification(profile.user, is_verified=profile.is_verified)
+        except Exception:
+            pass
         state = "verified" if profile.is_verified else "unverified"
         messages.success(request, f"Rider {profile.user.username} is now {state}.")
     except (ValidationError, PermissionDenied) as exc:

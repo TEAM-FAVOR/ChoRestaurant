@@ -63,6 +63,12 @@ def register_view(request: HttpRequest) -> HttpResponse:
             from apps.orders.views import merge_guest_cart_into_user_cart
 
             merge_guest_cart_into_user_cart(guest_session_key, user)
+            try:
+                from apps.notifications.events import notify_welcome_user
+
+                notify_welcome_user(user)
+            except Exception:
+                pass
             messages.success(request, "Welcome to ChoRestaurant! Your account has been created.")
             return _default_login_redirect(user)
         status_code = 400
@@ -89,6 +95,12 @@ def register_rider_view(request: HttpRequest) -> HttpResponse:
         if form.is_valid():
             user = form.save()
             login(request, user)
+            try:
+                from apps.notifications.events import notify_welcome_user
+
+                notify_welcome_user(user, role_label="Dispatch Rider")
+            except Exception:
+                pass
             messages.success(
                 request,
                 "Rider account created! Your profile is awaiting quick verification by restaurant staff.",

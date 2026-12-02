@@ -19,6 +19,9 @@
                 <a class="store-link {% if nav == 'orders' %}on{% endif %}" href="{% url 'orders:order-list' %}">My Orders</a>
                 <a class="store-link {% if nav == 'profile' or nav == 'addresses' %}on{% endif %}" href="{% url 'accounts:profile' %}">Profile</a>
             {% endif %}
+            <a class="store-link {% if nav == 'notifications' %}on{% endif %}" href="{% url 'notifications:inbox' %}">
+                Alerts{% if UNREAD_NOTIFICATION_COUNT %} ({{ UNREAD_NOTIFICATION_COUNT }}){% endif %}
+            </a>
         {% endif %}
 
         {% if not user.is_authenticated or IS_CUSTOMER %}

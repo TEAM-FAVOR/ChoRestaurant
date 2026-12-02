@@ -37,6 +37,18 @@ def _restaurant_origin() -> tuple[str, str]:
         )
 
 
+def _unread_notification_count(request) -> int:
+    try:
+        user = getattr(request, "user", None)
+        if not user or not getattr(user, "is_authenticated", False):
+            return 0
+        from apps.notifications.models import Notification
+
+        return Notification.objects.for_user(user).unread().count()
+    except Exception:
+        return 0
+
+
 def restaurant_context(request) -> dict:
     user = getattr(request, "user", None)
     is_auth = bool(user and getattr(user, "is_authenticated", False))
@@ -56,5 +68,6 @@ def restaurant_context(request) -> dict:
         "IS_RIDER": is_auth and user_role == "RIDER",
         "IS_ADMIN_ROLE": is_auth and (user_role == "ADMIN" or getattr(user, "is_superuser", False)),
         "CART_ITEM_COUNT": _cart_item_count(request),
+        "UNREAD_NOTIFICATION_COUNT": _unread_notification_count(request),
         "GEOAPIFY_API_KEY": getattr(settings, "GEOAPIFY_API_KEY", ""),
     }

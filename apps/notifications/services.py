@@ -38,12 +38,14 @@ def allowed_channels(user, requested_channels):
             continue
         profile = CustomerProfile.objects.filter(user=user).first()
         if profile is None:
-            if channel == NotificationChannel.EMAIL:
+            if channel == NotificationChannel.EMAIL and getattr(user, "email", ""):
+                channels.append(channel)
+            elif channel == NotificationChannel.SMS and getattr(user, "phone", ""):
                 channels.append(channel)
             continue
-        if channel == NotificationChannel.EMAIL and profile.notify_email:
+        if channel == NotificationChannel.EMAIL and profile.notify_email and getattr(user, "email", ""):
             channels.append(channel)
-        if channel == NotificationChannel.SMS and profile.notify_sms:
+        if channel == NotificationChannel.SMS and profile.notify_sms and getattr(user, "phone", ""):
             channels.append(channel)
     return list(dict.fromkeys(channels))
 

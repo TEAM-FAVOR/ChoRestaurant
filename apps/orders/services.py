@@ -83,4 +83,22 @@ def update_order_status(*, order: Order, new_status: str, actor, note: str = "")
         changed_by=actor if getattr(actor, "is_authenticated", False) else None,
         note=note or f"Status updated from {current} to {new_status}.",
     )
+
+    def _dispatch_notification():
+        try:
+            from apps.notifications.events import notify_order_event
+
+            notify_order_event(
+                user=order.customer,
+                order_reference=order.reference,
+                status=new_status,
+                message=(
+                    f"Order {order.reference} is now {order.get_status_display().lower()}."
+                    + (f" {note}" if note else "")
+                ),
+            )
+        except Exception:
+            pass
+
+    transaction.on_commit(_dispatch_notification)
     return order

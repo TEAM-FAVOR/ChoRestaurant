@@ -294,15 +294,35 @@ NOTIFICATION_SMS_GATEWAY_URL = os.environ.get("NOTIFICATION_SMS_GATEWAY_URL", ""
 GEOAPIFY_API_KEY = os.environ.get("GEOAPIFY_API_KEY", "").strip()
 
 # -----------------------------------------------------------------------------
-# Paystack & Email Configuration
+# Paystack, Email (SMTP) & SMS Configuration
 # -----------------------------------------------------------------------------
 PAYSTACK_SECRET_KEY = os.environ.get("PAYSTACK_SECRET_KEY", "")
 PAYSTACK_PUBLIC_KEY = os.environ.get("PAYSTACK_PUBLIC_KEY", "")
 
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@chorestaurant.com")
-EMAIL_BACKEND = os.environ.get(
-    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Cho Restaurant <noreply@chorestaurant.com>")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = get_env_bool("EMAIL_USE_TLS", True)
+EMAIL_USE_SSL = get_env_bool("EMAIL_USE_SSL", False)
+_default_email_backend = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if EMAIL_HOST
+    else "django.core.mail.backends.console.EmailBackend"
 )
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", _default_email_backend)
+
+# SMS Providers: console (local dev), arkesel (Ghana), hubtel (Ghana), twilio, webhook
+SMS_PROVIDER = os.environ.get("SMS_PROVIDER", "console").strip().lower()
+SMS_SENDER_ID = os.environ.get("SMS_SENDER_ID", "ChoKitchen").strip()
+ARKESEL_API_KEY = os.environ.get("ARKESEL_API_KEY", "").strip()
+HUBTEL_CLIENT_ID = os.environ.get("HUBTEL_CLIENT_ID", "").strip()
+HUBTEL_CLIENT_SECRET = os.environ.get("HUBTEL_CLIENT_SECRET", "").strip()
+TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
+TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
+TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "").strip()
+SMS_GATEWAY_API_KEY = os.environ.get("SMS_GATEWAY_API_KEY", "").strip()
 
 # Default primary key field type (Matches BIGSERIAL in schema.sql)
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

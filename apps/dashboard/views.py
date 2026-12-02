@@ -243,6 +243,12 @@ def staff_create(request):
     form = StaffCreationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         member = form.save()
+        try:
+            from apps.notifications.events import notify_welcome_user
+
+            notify_welcome_user(member)
+        except Exception:
+            pass
         messages.success(
             request,
             f"Created {member.get_role_display()} account for {member.username}.",

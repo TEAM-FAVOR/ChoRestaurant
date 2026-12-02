@@ -118,6 +118,21 @@ def _calculate_delivery_fee(
     return quantize_money(settings_obj.flat_delivery_fee), True
 
 
+def _notify_order_placed(user, order_reference: str, formatted_total: str) -> None:
+    try:
+        from apps.notifications.events import notify_order_event
+
+        notify_order_event(
+            user=user,
+            order_reference=order_reference,
+            status="PLACED",
+            message=f"We received your order {order_reference} ({formatted_total}). Our kitchen will confirm it shortly.",
+            notify_staff=True,
+        )
+    except Exception:
+        pass
+
+
 def _safe_redirect(request: HttpRequest, fallback: str) -> HttpResponse:
     candidate = (request.POST.get("next") or request.GET.get("next") or "").strip()
     if candidate and url_has_allowed_host_and_scheme(
@@ -336,6 +351,11 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
                         discount_amount=discount_total,
                     )
                 cart.items.all().delete()
+                transaction.on_commit(
+                    lambda ref=order.reference, cust=request.user, amt=order.formatted_total: _notify_order_placed(
+                        cust, ref, amt
+                    )
+                )
 
             messages.success(request, f"Order {order.reference} placed successfully!")
             return redirect("orders:order-detail", reference=order.reference)

@@ -42,7 +42,8 @@ if get_env_bool("USE_IN_MEMORY_CHANNEL_LAYER", False):
         }
     }
 
-# Email: Console backend for development
-EMAIL_BACKEND = os.environ.get(
-    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
-)
+# Email: Use SMTP automatically when EMAIL_HOST is configured, else console backend
+if not EMAIL_HOST:
+    EMAIL_BACKEND = os.environ.get(
+        "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+    )

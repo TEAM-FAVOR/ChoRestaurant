@@ -4,9 +4,11 @@ from celery import shared_task
 from django.conf import settings
 from django.core.mail import send_mail
 from django.db import DatabaseError
+from django.template.loader import render_to_string
 from django.utils import timezone
 
 from apps.notifications.models import Notification, NotificationChannel, NotificationStatus
+from apps.notifications.providers import send_sms
 from apps.notifications.realtime import publish_user_notification
 
 logger = logging.getLogger(__name__)
@@ -28,17 +30,6 @@ def send_user_notification(
     context=None,
     notification_id=None,
 ):
-    payload = {
-        "user_id": user_id,
-        "channel": channel,
-        "title": title,
-        "message": message,
-        "order_reference": order_reference,
-        "delivery_id": delivery_id,
-        "event": event,
-        "context": context or {},
-    }
-
     if notification_id:
         notification = Notification.objects.filter(pk=notification_id, user_id=user_id).first()
         if notification is None:
@@ -73,17 +64,32 @@ def send_user_notification(
                 },
             )
         elif channel == NotificationChannel.EMAIL:
+            user = _recipient_user(user_id)
+            if not user.email:
+                raise RuntimeError(f"User {user_id} has no email address for notification delivery.")
+            html_body = render_to_string(
+                "emails/notification.html",
+                {
+                    "restaurant_name": getattr(settings, "RESTAURANT_NAME", "Cho Restaurant"),
+                    "recipient_name": user.get_full_name() or user.username,
+                    "title": title,
+                    "message": message,
+                    "order_reference": order_reference,
+                },
+            )
             send_mail(
-                subject=title,
+                subject=f"{getattr(settings, 'RESTAURANT_NAME', 'Cho Restaurant')} — {title}",
                 message=message,
                 from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[_recipient_email(user_id)],
+                recipient_list=[user.email],
+                html_message=html_body,
                 fail_silently=False,
             )
         elif channel == NotificationChannel.SMS:
-            if not getattr(settings, "NOTIFICATION_SMS_GATEWAY_URL", ""):
-                raise RuntimeError("SMS gateway is not configured.")
-            raise RuntimeError("SMS delivery is not implemented in this deployment.")
+            user = _recipient_user(user_id)
+            if not user.phone:
+                raise RuntimeError(f"User {user_id} has no phone number for SMS delivery.")
+            send_sms(phone_number=user.phone, title=title, message=message)
         else:
             raise RuntimeError(f"Unsupported notification channel: {channel}")
 
@@ -111,13 +117,13 @@ def send_user_notification(
         return notification.pk
 
 
-def _recipient_email(user_id: int) -> str:
+def _recipient_user(user_id: int):
     from django.contrib.auth import get_user_model
 
-    user = get_user_model().objects.filter(pk=user_id).only("email").first()
-    if user is None or not user.email:
-        raise RuntimeError(f"User {user_id} has no email address for notification delivery.")
-    return user.email
+    user = get_user_model().objects.filter(pk=user_id).only("username", "first_name", "last_name", "email", "phone").first()
+    if user is None:
+        raise RuntimeError(f"User {user_id} does not exist for notification delivery.")
+    return user
 
 
 @shared_task(name="notifications.send_order_notification")

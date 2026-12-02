@@ -1,0 +1,110 @@
+{% extends "customer/base.html" %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="store-section-head">
+    <div>
+        <h2>Notifications</h2>
+        <p>In-app alerts, email receipts, and SMS delivery logs ({{ unread_count }} unread).</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        {% if unread_count %}
+        <form method="post" action="{% url 'notifications:mark-all-read' %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn-sm-ghost">Mark all read</button>
+        </form>
+        {% endif %}
+        <a class="btn-sm-ghost" href="{% url 'accounts:profile' %}">Email &amp; SMS preferences</a>
+    </div>
+</div>
+
+<div class="store-two" style="grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.75fr);">
+    <section class="glass-panel">
+        <div class="category-strip" style="margin-bottom:16px;">
+            <a class="cat-chip {% if not channel_filter %}on{% endif %}" href="{% url 'notifications:inbox' %}">All</a>
+            <a class="cat-chip {% if channel_filter == 'IN_APP' %}on{% endif %}" href="{% url 'notifications:inbox' %}?channel=IN_APP">In-App</a>
+            <a class="cat-chip {% if channel_filter == 'EMAIL' %}on{% endif %}" href="{% url 'notifications:inbox' %}?channel=EMAIL">Email</a>
+            <a class="cat-chip {% if channel_filter == 'SMS' %}on{% endif %}" href="{% url 'notifications:inbox' %}?channel=SMS">SMS</a>
+        </div>
+
+        {% if notifications %}
+            <div style="display:grid; gap:12px;">
+                {% for item in notifications %}
+                <article style="padding:14px 16px; border-radius:14px; border:1px solid var(--line); background:var(--surface); {% if not item.is_read %}border-left:4px solid var(--caramel);{% endif %}">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+                        <div>
+                            <strong>{{ item.title }}</strong>
+                            <span class="order-pill" style="margin-left:6px;">{{ item.get_channel_display }}</span>
+                            <span class="order-pill {% if item.status == 'SENT' %}DELIVERED{% elif item.status == 'FAILED' %}CANCELLED{% endif %}" style="margin-left:4px;">
+                                {{ item.get_status_display }}
+                            </span>
+                        </div>
+                        <span class="field-help">{{ item.created_at|date:"j M Y, H:i" }}</span>
+                    </div>
+                    <p style="margin:8px 0 6px; font-size:14px; line-height:1.5;">{{ item.message }}</p>
+                    {% if item.last_error %}
+                        <div class="field-errors" style="margin-top:4px;">Delivery error: {{ item.last_error }}</div>
+                    {% endif %}
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px; flex-wrap:wrap;">
+                        <div>
+                            {% if item.order_reference %}
+                                {% if IS_STAFF_ROLE %}
+                                    <a class="btn-sm-ghost" href="{% url 'dashboard:staff_order_detail' item.order_reference %}">Order {{ item.order_reference }} →</a>
+                                {% elif IS_CUSTOMER %}
+                                    <a class="btn-sm-ghost" href="{% url 'orders:order-detail' item.order_reference %}">Order {{ item.order_reference }} →</a>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        {% if not item.is_read %}
+                        <form method="post" action="{% url 'notifications:mark-read' item.pk %}" style="margin:0;">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-sm-ghost">Mark read</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="sub" style="margin:12px 0 0;">No notifications in this channel yet.</p>
+        {% endif %}
+    </section>
+
+    <aside class="glass-panel">
+        <h2>Delivery channels</h2>
+        <p class="sub">Active configuration for Email &amp; SMS alerts.</p>
+
+        <div class="summary-row">
+            <span>Email transport</span>
+            <strong>{{ email_mode }}</strong>
+        </div>
+        <div class="summary-row">
+            <span>SMS provider</span>
+            <strong style="text-transform:uppercase;">{{ sms_provider }}</strong>
+        </div>
+        <div class="summary-row">
+            <span>Your email</span>
+            <strong>{{ user.email|default:"Not set" }}</strong>
+        </div>
+        <div class="summary-row">
+            <span>Your phone</span>
+            <strong>{{ user.phone|default:"Not set" }}</strong>
+        </div>
+
+        <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--line); display:grid; gap:10px;">
+            <strong style="font-size:13px;">Test delivery</strong>
+            <form method="post" action="{% url 'notifications:send-test' %}" style="margin:0;">
+                {% csrf_token %}
+                <input type="hidden" name="channel" value="EMAIL">
+                <button type="submit" class="auth-submit">Send test email</button>
+            </form>
+            <form method="post" action="{% url 'notifications:send-test' %}" style="margin:0;">
+                {% csrf_token %}
+                <input type="hidden" name="channel" value="SMS">
+                <button type="submit" class="btn-sm-ghost" style="width:100%; padding:11px 14px; font-size:13px; font-weight:700;">Send test SMS</button>
+            </form>
+        </div>
+    </aside>
+</div>
+{% endblock %}
