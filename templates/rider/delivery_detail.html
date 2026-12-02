@@ -9,9 +9,11 @@
   data-tracking-map
   data-mode="rider"
   data-delivery-id="{{ delivery.pk }}"
+  data-delivery-status="{{ delivery.status }}"
   data-order-reference="{{ delivery.order_reference }}"
   data-destination-lat="{{ delivery.destination_lat|default_if_none:'' }}"
   data-destination-lng="{{ delivery.destination_lng|default_if_none:'' }}"
+  data-destination-address="{{ delivery.destination_address|default:'' }}"
   data-rider-lat="{{ delivery.current_lat|default_if_none:'' }}"
   data-rider-lng="{{ delivery.current_lng|default_if_none:'' }}"
   data-detail-url="{% url 'delivery-api:delivery-detail' delivery.pk %}"
@@ -66,5 +68,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="{% static 'js/rider/tracking.js' %}"></script>
+<script src="{% static 'js/rider/tracking.js' %}?v=2"></script>
 {% endblock %}

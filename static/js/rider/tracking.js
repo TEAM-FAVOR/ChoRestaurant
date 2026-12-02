@@ -10,15 +10,49 @@
   const trackUrl = panel.dataset.trackUrl;
   const fallbackUrl = mode === "rider" ? detailUrl : trackUrl;
   const restaurant = { lat: 5.603717, lng: -0.186964 };
-  const map = L.map("delivery-map").setView([restaurant.lat, restaurant.lng], 13);
 
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  const map = L.map("delivery-map", { zoomControl: true }).setView([restaurant.lat, restaurant.lng], 13);
+
+  const TILE_URLS = {
+    light: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+    dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+  };
+
+  let tileLayer = null;
+  function applyMapTheme() {
+    const isDark = document.documentElement.dataset.theme === "dark";
+    const nextUrl = isDark ? TILE_URLS.dark : TILE_URLS.light;
+    if (tileLayer && tileLayer._url === nextUrl) return;
+    if (tileLayer) map.removeLayer(tileLayer);
+    tileLayer = L.tileLayer(nextUrl, {
+      subdomains: "abcd",
+      maxZoom: 20,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    }).addTo(map);
+  }
+
+  applyMapTheme();
+  if (typeof MutationObserver !== "undefined") {
+    new MutationObserver(applyMapTheme).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+  }
+
+  function makePin(kind, label) {
+    return L.divIcon({
+      className: "",
+      html: `<div class="cho-pin ${kind}" title="${label}">${kind === "kitchen" ? "🍳" : kind === "rider" ? "🛵" : "📍"}</div>`,
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
+      popupAnchor: [0, -18],
+    });
+  }
+
+  const restaurantMarker = L.marker([restaurant.lat, restaurant.lng], {
+    icon: makePin("kitchen", "Cho Restaurant"),
   }).addTo(map);
-
-  const restaurantMarker = L.marker([restaurant.lat, restaurant.lng]).addTo(map);
-  restaurantMarker.bindPopup("Cho Restaurant");
+  restaurantMarker.bindPopup("<strong>Cho Restaurant</strong><br>Kitchen dispatch origin");
 
   let riderMarker = null;
   let destinationMarker = null;
@@ -41,14 +75,26 @@
     return "";
   }
 
+  function setLiveBadge(text) {
+    const el = panel.querySelector("[data-live-state]");
+    if (el) el.textContent = text;
+  }
+
+  function touchSync() {
+    const el = panel.querySelector("[data-last-sync]");
+    if (!el) return;
+    const now = new Date();
+    el.textContent = "Updated " + now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
   async function postJSON(url, body) {
     const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-CSRFToken": cookie("csrftoken")
+        "X-CSRFToken": cookie("csrftoken"),
       },
-      body: JSON.stringify(body || {})
+      body: JSON.stringify(body || {}),
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
@@ -67,7 +113,10 @@
     currentStatus = status;
     const badge = panel.querySelector("[data-status-badge]");
     if (badge) {
-      badge.textContent = status.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+      badge.textContent = status
+        .replaceAll("_", " ")
+        .toLowerCase()
+        .replace(/\b\w/g, (c) => c.toUpperCase());
       badge.className = "status status-" + status.toLowerCase();
     }
   }
@@ -78,6 +127,17 @@
     node.textContent = value ? value + " min" : "—";
   }
 
+  function fitAllMarkers() {
+    const pts = [[restaurant.lat, restaurant.lng]];
+    if (riderMarker) pts.push([riderMarker.getLatLng().lat, riderMarker.getLatLng().lng]);
+    if (destinationMarker) pts.push([destinationMarker.getLatLng().lat, destinationMarker.getLatLng().lng]);
+    if (pts.length > 1) {
+      map.fitBounds(L.latLngBounds(pts), { padding: [48, 48], maxZoom: 15 });
+    } else {
+      map.setView([restaurant.lat, restaurant.lng], 13);
+    }
+  }
+
   function updateRider(lat, lng) {
     const latitude = number(lat);
     const longitude = number(lng);
@@ -86,8 +146,8 @@
     if (riderMarker) {
       riderMarker.setLatLng(position);
     } else {
-      riderMarker = L.marker(position).addTo(map);
-      riderMarker.bindPopup("Rider");
+      riderMarker = L.marker(position, { icon: makePin("rider", "Delivery Rider") }).addTo(map);
+      riderMarker.bindPopup("<strong>Rider live GPS</strong>");
     }
     drawRoute();
   }
@@ -96,28 +156,70 @@
     const latitude = number(lat);
     const longitude = number(lng);
     if (latitude === null || longitude === null) return;
+    panel.dataset.destinationLat = String(latitude);
+    panel.dataset.destinationLng = String(longitude);
+    const addr = panel.dataset.destinationAddress || "Delivery destination";
     if (!destinationMarker) {
-      destinationMarker = L.marker([latitude, longitude]).addTo(map);
-      destinationMarker.bindPopup("Delivery destination");
+      destinationMarker = L.marker([latitude, longitude], {
+        icon: makePin("dest", "Destination"),
+      }).addTo(map);
+      destinationMarker.bindPopup("<strong>Destination</strong><br>" + addr);
     } else {
       destinationMarker.setLatLng([latitude, longitude]);
     }
     drawRoute();
   }
 
-  function drawRoute() {
-    const destinationLat = number(panel.dataset.destinationLat);
-    const destinationLng = number(panel.dataset.destinationLng);
-    const riderLat = riderMarker ? riderMarker.getLatLng().lat : number(panel.dataset.riderLat);
-    const riderLng = riderMarker ? riderMarker.getLatLng().lng : number(panel.dataset.riderLng);
-    if (!destinationMarker || riderLat === null || riderLng === null) return;
-    const points = [[riderLat, riderLng], [destinationMarker.getLatLng().lat, destinationMarker.getLatLng().lng]];
-    if (routeLine) {
-      routeLine.setLatLngs(points);
-    } else {
-      routeLine = L.polyline(points, { color: "#17643f", dashArray: "6 6" }).addTo(map);
+  function renderPolyline(coords, isRealRoad) {
+    if (routeLine) map.removeLayer(routeLine);
+    routeLine = L.polyline(coords, {
+      color: "#A87950",
+      weight: isRealRoad ? 4 : 3,
+      opacity: 0.9,
+      dashArray: isRealRoad ? null : "8 8",
+    }).addTo(map);
+    fitAllMarkers();
+  }
+
+  let lastRouteKey = "";
+  async function drawRoute() {
+    const startLat = riderMarker ? riderMarker.getLatLng().lat : restaurant.lat;
+    const startLng = riderMarker ? riderMarker.getLatLng().lng : restaurant.lng;
+    const endLat = destinationMarker ? destinationMarker.getLatLng().lat : null;
+    const endLng = destinationMarker ? destinationMarker.getLatLng().lng : null;
+
+    if (endLat === null || endLng === null) {
+      fitAllMarkers();
+      return;
     }
-    map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
+
+    const fallbackPoints = [
+      [startLat, startLng],
+      [endLat, endLng],
+    ];
+    const key = `${startLat.toFixed(4)},${startLng.toFixed(4)}->${endLat.toFixed(4)},${endLng.toFixed(4)}`;
+    if (key === lastRouteKey && routeLine) return;
+    lastRouteKey = key;
+
+    renderPolyline(fallbackPoints, false);
+
+    // Upgrade to live driving route via OSRM when reachable
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const json = await res.json();
+        const coords = json?.routes?.[0]?.geometry?.coordinates;
+        if (Array.isArray(coords) && coords.length > 1) {
+          renderPolyline(
+            coords.map(([lng, lat]) => [lat, lng]),
+            true
+          );
+        }
+      }
+    } catch (_) {
+      // Keep dashed route fallback if offline
+    }
   }
 
   function applySnapshot(data) {
@@ -128,7 +230,10 @@
     if (data.destination_lat || data.destination_lng) {
       updateDestination(data.destination_lat, data.destination_lng);
     }
-    if (data.rider && data.rider.current_lat) updateRider(data.rider.current_lat, data.rider.current_lng);
+    if (data.rider && data.rider.current_lat) {
+      updateRider(data.rider.current_lat, data.rider.current_lng);
+    }
+    touchSync();
   }
 
   function handleMessage(data) {
@@ -139,6 +244,7 @@
       updateRider(data.lat, data.lng);
       if (data.eta_minutes !== undefined) updateEta(data.eta_minutes);
     }
+    touchSync();
   }
 
   function connect() {
@@ -147,15 +253,23 @@
     const endpoint = scheme + "//" + window.location.host + "/ws/delivery/" + deliveryId + "/";
     try {
       socket = new WebSocket(endpoint);
+      socket.onopen = function () {
+        setLiveBadge("Live WebSocket");
+      };
       socket.onmessage = function (event) {
-        try { handleMessage(JSON.parse(event.data)); } catch (error) { console.error(error); }
+        try {
+          handleMessage(JSON.parse(event.data));
+        } catch (error) {
+          console.error(error);
+        }
       };
       socket.onclose = function () {
         socket = null;
+        setLiveBadge("Live Polling");
         window.setTimeout(connect, 5000);
       };
     } catch (error) {
-      console.error(error);
+      setLiveBadge("Live Polling");
     }
   }
 
@@ -176,12 +290,13 @@
     try {
       const data = await postJSON(locationUrl, {
         latitude: position.coords.latitude,
-        longitude: position.coords.longitude
+        longitude: position.coords.longitude,
       });
       updateRider(position.coords.latitude, position.coords.longitude);
       if (data && data.eta_minutes) updateEta(data.eta_minutes);
       const errorNode = panel.querySelector("[data-gps-error]");
       if (errorNode) errorNode.hidden = true;
+      touchSync();
     } catch (error) {
       showGpsError(error.message);
     }
@@ -214,13 +329,20 @@
     }
   }
 
+  const recenterBtn = panel.querySelector("[data-recenter-map]");
+  if (recenterBtn) {
+    recenterBtn.addEventListener("click", fitAllMarkers);
+  }
+
   updateDestination(panel.dataset.destinationLat, panel.dataset.destinationLng);
   updateRider(panel.dataset.riderLat, panel.dataset.riderLng);
+  fitAllMarkers();
+
   if (mode === "rider" && currentStatus === "IN_TRANSIT") startGps();
   panel.querySelectorAll("[data-update-status]").forEach((button) => {
     button.addEventListener("click", updateStatusFromButton);
   });
   poll();
-  window.setInterval(poll, 15000);
+  window.setInterval(poll, 10000);
   connect();
 })();
