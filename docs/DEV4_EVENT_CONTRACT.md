@@ -30,7 +30,7 @@ Assignment payload:
   "rider_id": 8,
   "destination_lat": "5.573100",
   "destination_lng": "-0.196900",
-  "destination_address": "Osu, Accra",
+  "destination_address": "Osu, Takoradi",
   "notes": "Call on arrival"
 }
 ```

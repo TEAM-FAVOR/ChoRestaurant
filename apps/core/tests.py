@@ -54,7 +54,7 @@ class CoreUtilitiesAndConfigTests(TestCase):
         self.assertNotEqual(ref1, ref2)
 
     def test_haversine_distance_km(self):
-        # Distance between central Accra (5.6037, -0.1870) and Osu (5.5560, -0.1820) ~ 5.33 km
+        # Distance between central Takoradi (5.6037, -0.1870) and Osu (5.5560, -0.1820) ~ 5.33 km
         dist = haversine_distance_km(5.6037, -0.1870, 5.5560, -0.1820)
         self.assertGreater(dist, Decimal("5.00"))
         self.assertLess(dist, Decimal("6.00"))
@@ -71,7 +71,7 @@ class CoreUtilitiesAndConfigTests(TestCase):
         self.assertGreater(route_near.distance_km, Decimal("0.00"))
         self.assertGreaterEqual(route_near.estimated_travel_minutes, 5)
 
-        # Far destination (Kumasi: ~200 km from Accra) must be outside delivery radius
+        # Far destination (Kumasi: ~200 km from Takoradi) must be outside delivery radius
         route_far = MapsFacade.evaluate_destination(6.688500, -1.624400)
         self.assertFalse(route_far.within_delivery_radius)
 
@@ -211,8 +211,8 @@ class CorePermissionsTests(TestCase):
             user=self.customer,
             label="Home",
             line1="10 Ring Road",
-            city="Accra",
-            state="Greater Accra",
+            city="Takoradi",
+            state="Greater Takoradi",
         )
         mock_order = SimpleNamespace(customer=self.customer)
         owner_perm = IsOwnerOrAdmin()

@@ -59,7 +59,7 @@ class DeliveryServiceTests(TestCase):
             "customer": self.customer,
             "destination_lat": Decimal("5.573100"),
             "destination_lng": Decimal("-0.196900"),
-            "destination_address": "Osu, Accra",
+            "destination_address": "Osu, Takoradi",
             "actor": self.staff,
         }
         payload.update(overrides)

@@ -33,7 +33,7 @@ Use this table if asked how your code integrates with the rest of the team:
 ### Task 1 & 2: Project Initialization, PostgreSQL Configuration & Settings Split (`config/settings/`)
 - **Files:** [config/settings/base.py](file:///c:/Users/emman/Desktop/ChoRestaurant/config/settings/base.py), [config/settings/dev.py](file:///c:/Users/emman/Desktop/ChoRestaurant/config/settings/dev.py), [config/settings/prod.py](file:///c:/Users/emman/Desktop/ChoRestaurant/config/settings/prod.py)
 - **What you built:**
-  - `base.py`: Central configuration shared across all environments—registers all 10 project apps, sets `AUTH_USER_MODEL = "accounts.User"`, configures Django REST Framework, Redis/Celery broker settings, and defines localization defaults (`DEFAULT_COUNTRY = "Ghana"`, `DEFAULT_CURRENCY = "GHS"`, `CURRENCY_SYMBOL = "GH₵"`, `TIME_ZONE = "Africa/Accra"`).
+  - `base.py`: Central configuration shared across all environments—registers all 10 project apps, sets `AUTH_USER_MODEL = "accounts.User"`, configures Django REST Framework, Redis/Celery broker settings, and defines localization defaults (`DEFAULT_COUNTRY = "Ghana"`, `DEFAULT_CURRENCY = "GHS"`, `CURRENCY_SYMBOL = "GH₵"`, `TIME_ZONE = "Africa/Takoradi"`).
   - `dev.py`: Reads `DATABASE_URL` to connect to PostgreSQL 16 when provided, and automatically falls back to local SQLite (`db.sqlite3`) and in-memory Channels so any developer on the team can clone the repo and run tests immediately without environment blockers.
   - `prod.py`: Enforces strict security (`DEBUG = False`, requires `DJANGO_SECRET_KEY` and PostgreSQL `DATABASE_URL` with connection pooling `CONN_MAX_AGE = 600`), enables HTTPS/HSTS/secure cookies, Redis cache/channel layers, and Cloudinary media storage.
 
@@ -67,7 +67,7 @@ Use this table if asked how your code integrates with the rest of the team:
   - **`RiderProfile` (`accounts_riderprofile`):** Stores `vehicle_type` (`MOTORCYCLE`, `BICYCLE`, `CAR`, `VAN`), `plate_number`, `is_available`, `is_verified`, `location_consent`, `current_lat`, `current_lng`, and `last_seen`.
   - **Privacy & Consent Enforcement:** `rider_profile.update_location(lat, lng)` raises a `ValidationError` unless `location_consent=True` (enforcing PRD §4.6), and `clear_location()` wipes coordinates when a delivery finishes.
   - **Shared Base Models:** `TimeStampedModel` and `SoftDeleteModel` (so orders, reviews, and audit records are soft-deleted rather than hard-deleted).
-  - **Cached Singleton `RestaurantSettings`:** Stores the restaurant's GPS origin in Accra (`5.603717, -0.186964`) and delivery-fee thresholds (`FLAT` vs `DISTANCE`, base fee, per-km fee, max delivery radius, free delivery threshold) in cache (`RestaurantSettings.get_solo()`).
+  - **Cached Singleton `RestaurantSettings`:** Stores the restaurant's GPS origin in Takoradi (`5.603717, -0.186964`) and delivery-fee thresholds (`FLAT` vs `DISTANCE`, base fee, per-km fee, max delivery radius, free delivery threshold) in cache (`RestaurantSettings.get_solo()`).
   - **`MapsFacade`:** Calculates great-circle distance in kilometers using the **Haversine formula**, verifies if an address is within `max_delivery_radius_km`, and estimates travel time in minutes.
   - **Financial Precision:** `quantize_money()` forces `Decimal("0.01")` (`ROUND_HALF_UP`) so money is never processed as floating-point numbers.
 
@@ -99,7 +99,7 @@ Follow these exact steps when you present your screen:
 1. Highlight the **top summary cards**:
    - 4 seeded role accounts (`CUSTOMER`, `STAFF`, `RIDER`, `ADMIN`)
    - 3 Ghanaian food categories & 7 food items priced in **Ghana Cedis (`GH₵`)**
-   - Saved Accra delivery address & verified dispatch rider
+   - Saved Takoradi delivery address & verified dispatch rider
 2. Scroll down to **Live Menu Data (`apps.menu`)** and show how categories (`Local Dishes`, `Grills & Starters`, `Drinks & Refreshments`), prices (`GH₵85.00`), preparation times, and `Available` / `Featured` tags are rendered directly from the database.
 
 ### Step 3: Demonstrate Authentication, Profile & Delivery Addresses (1.5 min)
@@ -110,8 +110,8 @@ Follow these exact steps when you present your screen:
 3. Show **My Profile** (`/accounts/profile/`):
    - Point out the role badge (`CUSTOMER`), contact details, and notification preferences (`notify_email`, `notify_sms`).
 4. Click **Manage Delivery Addresses** (`/accounts/addresses/`):
-   - Show the default address (`14 Independence Avenue, Accra, Greater Accra (Ghana)`) with GPS coordinates (`5.573100, -0.196900`).
-   - Add a second address (e.g., Label: `Office`, Line 1: `Osu Oxford Street`, City: `Accra`, State: `Greater Accra`, Country: `Ghana`, check `Is default`). Show how it automatically becomes `[Default]`.
+   - Show the default address (`14 Independence Avenue, Takoradi, Greater Takoradi (Ghana)`) with GPS coordinates (`5.573100, -0.196900`).
+   - Add a second address (e.g., Label: `Office`, Line 1: `Osu Oxford Street`, City: `Takoradi`, State: `Greater Takoradi`, Country: `Ghana`, check `Is default`). Show how it automatically becomes `[Default]`.
 
 ### Step 4: Demonstrate REST APIs & Role Permissions (1 min)
 1. Open `/api/health/` to show the live database health check and localization response (`"country": "Ghana", "currency": "GHS"`).

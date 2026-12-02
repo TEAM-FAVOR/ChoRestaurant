@@ -106,13 +106,13 @@ class RestaurantSettings(TimeStampedModel):
         max_digits=9,
         decimal_places=6,
         default=Decimal("5.603717"),
-        help_text="Restaurant latitude (Accra default: 5.603717).",
+        help_text="Restaurant latitude (Takoradi default: 5.603717).",
     )
     origin_longitude = models.DecimalField(
         max_digits=9,
         decimal_places=6,
         default=Decimal("-0.186964"),
-        help_text="Restaurant longitude (Accra default: -0.186964).",
+        help_text="Restaurant longitude (Takoradi default: -0.186964).",
     )
     delivery_fee_mode = models.CharField(
         max_length=20,

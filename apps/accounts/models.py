@@ -104,7 +104,7 @@ class Address(TimeStampedModel):
     line1 = models.CharField(max_length=255)
     line2 = models.CharField(max_length=255, blank=True, null=True)
     city = models.CharField(max_length=100)
-    state = models.CharField(max_length=100, help_text="Region or State (e.g., Greater Accra)")
+    state = models.CharField(max_length=100, help_text="Region or State (e.g., Greater Takoradi)")
     postal_code = models.CharField(max_length=20, blank=True, null=True)
     country = models.CharField(
         max_length=100,

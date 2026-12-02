@@ -76,9 +76,9 @@ def test_orders_are_grouped_by_status_and_terminal_ones_hidden(make_order):
 
 
 def test_card_fields_and_customer_name(make_order):
-    make_order(delivery_city="Accra")
+    make_order(delivery_city="Takoradi")
     card = column(board.board_snapshot(), "PENDING")[0]
-    assert card["customer"] == "Ama Mensah" and card["city"] == "Accra"
+    assert card["customer"] == "Ama Mensah" and card["city"] == "Takoradi"
     assert card["next_label"] == "Confirm order" and card["total"] == D("80.00")
 
 

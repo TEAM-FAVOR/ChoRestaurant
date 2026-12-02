@@ -40,8 +40,8 @@ class OrdersPhase1ModelTests(TestCase):
             user=self.customer,
             label="Home",
             line1="15 Cantonments Road",
-            city="Accra",
-            state="Greater Accra",
+            city="Takoradi",
+            state="Greater Takoradi",
             latitude=Decimal("5.580000"),
             longitude=Decimal("-0.170000"),
         )
@@ -96,8 +96,8 @@ class OrdersPhase1ModelTests(TestCase):
         self.assertTrue(order.reference.startswith("ORD-"))
         self.assertLessEqual(len(order.reference), 24)
         self.assertEqual(order.delivery_line1, "15 Cantonments Road")
-        self.assertEqual(order.delivery_city, "Accra")
-        self.assertEqual(order.delivery_state, "Greater Accra")
+        self.assertEqual(order.delivery_city, "Takoradi")
+        self.assertEqual(order.delivery_state, "Greater Takoradi")
 
         order_item = OrderItem.objects.create(
             order=order,

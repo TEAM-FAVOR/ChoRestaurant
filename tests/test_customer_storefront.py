@@ -69,8 +69,8 @@ def test_full_customer_cart_checkout_promo_and_review_flow(client, user, sample_
         user=user,
         label="Home",
         line1="14 Independence Ave",
-        city="Accra",
-        state="Greater Accra",
+        city="Takoradi",
+        state="Greater Takoradi",
         latitude=Decimal("5.573100"),
         longitude=Decimal("-0.196900"),
         is_default=True,
@@ -122,7 +122,7 @@ def test_full_customer_cart_checkout_promo_and_review_flow(client, user, sample_
             "overall_rating": "EXCELLENT",
             "food_rating": "EXCELLENT",
             "service_rating": "GOOD",
-            "comment": "Best jollof in Accra!",
+            "comment": "Best jollof in Takoradi!",
         },
     )
     assert rev_post.status_code == 302

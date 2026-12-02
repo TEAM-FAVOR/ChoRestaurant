@@ -73,8 +73,8 @@ class AccountsModelAndServiceTests(TestCase):
             user=user,
             label="Home",
             line1="10 Liberation Road",
-            city="Accra",
-            state="Greater Accra",
+            city="Takoradi",
+            state="Greater Takoradi",
         )
         self.assertTrue(addr1.is_default)
         self.assertEqual(addr1.country, "Ghana")
@@ -85,8 +85,8 @@ class AccountsModelAndServiceTests(TestCase):
             user=user,
             label="Office",
             line1="25 Osu Oxford Street",
-            city="Accra",
-            state="Greater Accra",
+            city="Takoradi",
+            state="Greater Takoradi",
             is_default=True,
         )
         addr1.refresh_from_db()
@@ -146,8 +146,8 @@ class AccountsAPITests(TestCase):
             {
                 "label": "Home",
                 "line1": "East Legon Boundary Road",
-                "city": "Accra",
-                "state": "Greater Accra",
+                "city": "Takoradi",
+                "state": "Greater Takoradi",
                 "latitude": "5.635000",
                 "longitude": "-0.155000",
             },
@@ -251,18 +251,18 @@ class AccountsAPITests(TestCase):
             username="user_b", email="b@example.com", password="StrongPassword123!"
         )
         addr_a1 = Address.objects.create(
-            user=user_a, label="Home A", line1="1 Street A", city="Accra", state="Greater Accra"
+            user=user_a, label="Home A", line1="1 Street A", city="Takoradi", state="Greater Takoradi"
         )
         addr_a2 = Address.objects.create(
             user=user_a,
             label="Work A",
             line1="2 Street A",
-            city="Accra",
-            state="Greater Accra",
+            city="Takoradi",
+            state="Greater Takoradi",
             is_default=True,
         )
         addr_b = Address.objects.create(
-            user=user_b, label="Home B", line1="9 Street B", city="Accra", state="Greater Accra"
+            user=user_b, label="Home B", line1="9 Street B", city="Takoradi", state="Greater Takoradi"
         )
 
         self.client.force_authenticate(user=user_a)
@@ -322,8 +322,8 @@ class AccountsAPITests(TestCase):
             {
                 "label": "Bad Lat",
                 "line1": "Somewhere",
-                "city": "Accra",
-                "state": "Greater Accra",
+                "city": "Takoradi",
+                "state": "Greater Takoradi",
                 "latitude": "95.123456",
                 "longitude": "-0.180000",
             },
@@ -337,8 +337,8 @@ class AccountsAPITests(TestCase):
             {
                 "label": "Bad Lng",
                 "line1": "Somewhere",
-                "city": "Accra",
-                "state": "Greater Accra",
+                "city": "Takoradi",
+                "state": "Greater Takoradi",
                 "latitude": "5.600000",
                 "longitude": "-195.000000",
             },

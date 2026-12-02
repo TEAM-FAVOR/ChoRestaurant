@@ -52,7 +52,7 @@ def test_real_live_board_advance_confirm_prepare_ready_and_dispatch(client, staf
         subtotal=Decimal("100.00"),
         total=Decimal("100.00"),
         delivery_line1="14 Independence Ave",
-        delivery_city="Accra",
+        delivery_city="Takoradi",
     )
     OrderItem.objects.create(
         order=order,

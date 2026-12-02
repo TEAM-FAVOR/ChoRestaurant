@@ -2,7 +2,7 @@
 Management command to seed Developer 1's foundational data:
   - Singleton RestaurantSettings (Ghana & GHS defaults)
   - Demo users for all 4 roles: ADMIN, STAFF, RIDER, CUSTOMER
-  - Default delivery address in Accra, Ghana for the demo customer
+  - Default delivery address in Takoradi, Ghana for the demo customer
   - Verified RiderProfile for the demo rider
   - Sample Ghanaian & Continental food categories and food items
 """
@@ -112,8 +112,8 @@ class Command(BaseCommand):
             defaults={
                 "line1": "14 Independence Avenue",
                 "line2": "Ridge",
-                "city": "Accra",
-                "state": "Greater Accra",
+                "city": "Takoradi",
+                "state": "Greater Takoradi",
                 "postal_code": "GA-050-1234",
                 "country": "Ghana",
                 "latitude": Decimal("5.573100"),
