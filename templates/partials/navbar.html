@@ -15,6 +15,7 @@
                 <a class="store-link" href="{% url 'dashboard:home' %}">Dashboard</a>
             {% elif IS_RIDER %}
                 <a class="store-link" href="{% url 'delivery:rider-dashboard' %}">Rider Portal</a>
+                <a class="store-link {% if nav == 'profile' %}on{% endif %}" href="{% url 'accounts:profile' %}">Profile</a>
             {% else %}
                 <a class="store-link {% if nav == 'orders' %}on{% endif %}" href="{% url 'orders:order-list' %}">My Orders</a>
                 <a class="store-link {% if nav == 'profile' or nav == 'addresses' %}on{% endif %}" href="{% url 'accounts:profile' %}">Profile</a>

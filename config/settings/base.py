@@ -350,5 +350,14 @@ if not _configured_sms_provider or _configured_sms_provider == "console":
 else:
     SMS_PROVIDER = _configured_sms_provider
 
+# Google OAuth 2.0 (Continue with Google for Customers & Riders)
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+GOOGLE_OAUTH_REDIRECT_URI = os.environ.get("GOOGLE_OAUTH_REDIRECT_URI", "").strip()
+
+# WebAuthn Passkeys (Face ID, Touch ID, Fingerprint, Windows Hello)
+PASSKEY_RP_ID = os.environ.get("PASSKEY_RP_ID", "").strip()
+PASSKEY_RP_NAME = os.environ.get("PASSKEY_RP_NAME", RESTAURANT_NAME).strip()
+
 # Default primary key field type (Matches BIGSERIAL in schema.sql)
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

@@ -293,3 +293,50 @@ class RiderProfile(TimeStampedModel):
         self.current_lat = None
         self.current_lng = None
         self.save(update_fields=["current_lat", "current_lng", "updated_at"])
+
+
+class GoogleAccount(TimeStampedModel):
+    """Links a Customer or Rider account to a verified Google/Gmail identity."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="google_account",
+    )
+    google_sub = models.CharField(max_length=255, unique=True, db_index=True)
+    email = models.EmailField(max_length=254)
+    picture_url = models.URLField(max_length=500, blank=True, default="")
+
+    class Meta:
+        db_table = "accounts_googleaccount"
+        verbose_name = "Google Account"
+        verbose_name_plural = "Google Accounts"
+
+    def __str__(self) -> str:
+        return f"GoogleAccount({self.user.username} -> {self.email})"
+
+
+class UserPasskey(TimeStampedModel):
+    """Stores a WebAuthn / FIDO2 passkey (Face ID, Touch ID, Fingerprint, Windows Hello)."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="passkeys",
+    )
+    name = models.CharField(max_length=100, default="My Passkey")
+    credential_id = models.CharField(max_length=512, unique=True, db_index=True)
+    public_key_pem = models.TextField()
+    algorithm = models.IntegerField(default=-7, help_text="COSE algorithm identifier (-7=ES256, -257=RS256)")
+    sign_count = models.PositiveIntegerField(default=0)
+    transports = models.JSONField(default=list, blank=True)
+    last_used_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        db_table = "accounts_userpasskey"
+        verbose_name = "User Passkey"
+        verbose_name_plural = "User Passkeys"
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"Passkey({self.user.username}: {self.name})"

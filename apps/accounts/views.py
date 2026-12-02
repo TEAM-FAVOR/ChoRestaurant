@@ -19,7 +19,8 @@ from .forms import (
     RiderRegistrationForm,
     UserProfileUpdateForm,
 )
-from .models import Address, CustomerProfile
+from .google_auth import is_google_oauth_configured
+from .models import Address, CustomerProfile, GoogleAccount, UserPasskey
 from .serializers import AddressSerializer, UserSerializer
 from .services import set_default_address
 
@@ -83,7 +84,12 @@ def register_view(request: HttpRequest) -> HttpResponse:
         )
         return JsonResponse(payload, status=status_code)
 
-    return render(request, "accounts/register.html", {"form": form}, status=status_code)
+    return render(
+        request,
+        "accounts/register.html",
+        {"form": form, "google_oauth_enabled": is_google_oauth_configured()},
+        status=status_code,
+    )
 
 
 @require_http_methods(["GET", "POST"])
@@ -118,7 +124,12 @@ def register_rider_view(request: HttpRequest) -> HttpResponse:
         )
         return JsonResponse(payload, status=status_code)
 
-    return render(request, "accounts/register_rider.html", {"form": form}, status=status_code)
+    return render(
+        request,
+        "accounts/register_rider.html",
+        {"form": form, "google_oauth_enabled": is_google_oauth_configured()},
+        status=status_code,
+    )
 
 
 @require_http_methods(["GET", "POST"])
@@ -154,7 +165,12 @@ def login_view(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "accounts/login.html",
-        {"nav": "login", "form": form, "next": next_url},
+        {
+            "nav": "login",
+            "form": form,
+            "next": next_url,
+            "google_oauth_enabled": is_google_oauth_configured(),
+        },
         status=status_code,
     )
 
@@ -211,6 +227,9 @@ def profile_view(request: HttpRequest) -> HttpResponse:
             "user_form": user_form,
             "pref_form": pref_form,
             "addresses": user.addresses.all(),
+            "passkeys": UserPasskey.objects.filter(user=user),
+            "google_account": GoogleAccount.objects.filter(user=user).first(),
+            "google_oauth_enabled": is_google_oauth_configured(),
         },
         status=status_code,
     )

@@ -12,7 +12,7 @@
         </div>
     {% endif %}
 
-    <div class="account-grid" {% if not user.is_customer %}style="grid-template-columns:1fr; max-width:680px; margin:0 auto; width:100%;"{% endif %}>
+    <div class="account-grid">
         <section class="glass-panel">
             <h2>Profile details</h2>
             <p class="sub">Signed in as <strong>{{ user.username }}</strong> · <span class="role-indicator">{{ user.role }}</span></p>
@@ -56,6 +56,7 @@
             </form>
         </section>
 
+        <div style="display:grid; gap:20px; align-content:start;">
         {% if user.is_customer %}
         <section class="glass-panel">
             <h2>Saved addresses ({{ addresses|length }})</h2>
@@ -82,6 +83,78 @@
             </div>
         </section>
         {% endif %}
+
+        <section class="glass-panel">
+            <h2>Passkeys &amp; Google Sign-In</h2>
+            <p class="sub">Sign in faster using Face ID, Touch ID, Fingerprint, Windows Hello, or your Gmail account.</p>
+
+            <div class="passkey-item" style="margin-bottom:14px;">
+                <div>
+                    <strong>Google (Gmail) Account</strong>
+                    {% if google_account %}
+                        <div class="field-help">Linked to {{ google_account.email }}</div>
+                    {% else %}
+                        <div class="field-help">Link your Gmail for 1-tap sign-in on future visits.</div>
+                    {% endif %}
+                </div>
+                {% if google_account %}
+                    <span class="passkey-badge">Connected</span>
+                {% else %}
+                    <a
+                        class="btn-sm"
+                        href="{% url 'accounts:google-login' %}?role={{ user.role }}&next={% url 'accounts:profile' %}"
+                    >Connect Google</a>
+                {% endif %}
+            </div>
+
+            <div>
+                <strong style="font-size:14px;">Registered Passkeys ({{ passkeys|length }})</strong>
+                <div class="field-help">Add Face ID, Touch ID, Fingerprint, or Windows Hello to sign in without typing a password.</div>
+            </div>
+
+            <div class="passkey-add-row">
+                <input
+                    type="text"
+                    data-passkey-name
+                    maxlength="100"
+                    placeholder="Device name (e.g. My iPhone Face ID)"
+                    aria-label="Passkey device name"
+                >
+                <button
+                    type="button"
+                    class="auth-alt-btn auth-alt-btn-passkey"
+                    style="width:auto; white-space:nowrap;"
+                    data-passkey-register
+                    data-options-url="{% url 'accounts:passkey-register-options' %}"
+                    data-verify-url="{% url 'accounts:passkey-register-verify' %}"
+                >Add Passkey</button>
+            </div>
+
+            <div data-passkey-register-status hidden role="status" style="margin-top:12px;"></div>
+
+            {% if passkeys %}
+                <div class="passkey-list">
+                    {% for pk in passkeys %}
+                        <div class="passkey-item">
+                            <div>
+                                <strong>{{ pk.name }}</strong>
+                                <div class="field-help">
+                                    Added {{ pk.created_at|date:"M j, Y" }}
+                                    {% if pk.last_used_at %}· Last used {{ pk.last_used_at|date:"M j, Y H:i" }}{% endif %}
+                                </div>
+                            </div>
+                            <form method="post" action="{% url 'accounts:passkey-delete' pk.pk %}" style="margin:0;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-sm btn-danger-sm">Remove</button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="field-help" style="margin-top:12px;">No passkeys added yet. Click <strong>Add Passkey</strong> above to enable Face ID or Fingerprint login.</p>
+            {% endif %}
+        </section>
+        </div>
     </div>
 </div>
 {% endblock %}
