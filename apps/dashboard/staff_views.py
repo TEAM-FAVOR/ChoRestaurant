@@ -310,14 +310,15 @@ def staff_item_create(request):
         return redirect("dashboard:staff_menu")
     return render(
         request,
-        "admin/dashboard/form.html",
+        "staff/menu_form.html",
         _ctx(
             request,
             "staff_menu",
             form=form,
+            item=None,
+            is_category=False,
             title="New menu item",
             back=reverse("dashboard:staff_menu"),
-            multipart=True,
         ),
     )
 
@@ -333,14 +334,15 @@ def staff_item_edit(request, pk):
         return redirect("dashboard:staff_menu")
     return render(
         request,
-        "admin/dashboard/form.html",
+        "staff/menu_form.html",
         _ctx(
             request,
             "staff_menu",
             form=form,
+            item=item,
+            is_category=False,
             title=f"Edit {item.name}",
             back=reverse("dashboard:staff_menu"),
-            multipart=True,
         ),
     )
 
@@ -355,13 +357,14 @@ def staff_category_create(request):
         return redirect("dashboard:staff_menu")
     return render(
         request,
-        "admin/dashboard/form.html",
+        "staff/menu_form.html",
         _ctx(
             request,
             "staff_menu",
             form=form,
+            item=None,
+            is_category=True,
             title="New menu category",
             back=reverse("dashboard:staff_menu"),
-            multipart=True,
         ),
     )

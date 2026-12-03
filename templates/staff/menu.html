@@ -62,9 +62,21 @@
                 {% for item in items %}
                 <tr>
                     <td>
-                        <strong>{{ item.name }}</strong>
-                        {% if item.is_featured %}<span class="tag warn" style="margin-left:6px;">Featured</span>{% endif %}
-                        {% if item.description %}<div class="sm">{{ item.description|truncatechars:70 }}</div>{% endif %}
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <a href="{% url 'dashboard:staff_item_edit' item.pk %}" title="Upload or change photo" style="flex:0 0 52px; width:52px; height:52px; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:var(--surface-soft); display:grid; place-items:center; text-decoration:none; color:var(--muted);">
+                                {% if item.image %}
+                                    <img src="{{ item.image.url }}" alt="{{ item.name }}" style="width:100%; height:100%; object-fit:cover; display:block;">
+                                {% else %}
+                                    <svg class="i" style="width:20px; height:20px; opacity:0.55;"><use href="#utensils"/></svg>
+                                {% endif %}
+                            </a>
+                            <div>
+                                <strong>{{ item.name }}</strong>
+                                {% if item.is_featured %}<span class="tag warn" style="margin-left:6px;">Featured</span>{% endif %}
+                                {% if not item.image %}<span class="tag" style="margin-left:6px; opacity:0.75;">No photo</span>{% endif %}
+                                {% if item.description %}<div class="sm">{{ item.description|truncatechars:70 }}</div>{% endif %}
+                            </div>
+                        </div>
                     </td>
                     <td>{{ item.category.name }}</td>
                     <td><strong>{{ item.formatted_price }}</strong></td>
@@ -81,7 +93,7 @@
                                 {% if item.is_available %}Mark sold out{% else %}Mark available{% endif %}
                             </button>
                         </form>
-                        <a class="ghost" href="{% url 'dashboard:staff_item_edit' item.pk %}" style="padding:6px 11px; font-size:12px;">Edit</a>
+                        <a class="ghost" href="{% url 'dashboard:staff_item_edit' item.pk %}" style="padding:6px 11px; font-size:12px;">Photo / Edit</a>
                     </td>
                 </tr>
                 {% endfor %}
