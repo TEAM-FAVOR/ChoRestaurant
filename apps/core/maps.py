@@ -49,46 +49,65 @@ class MapsFacade:
         country_code: str = "gh",
     ) -> tuple[Decimal, Decimal] | None:
         """
-        Resolve a human-readable street address to (latitude, longitude) via Geoapify.
-        Returns None when GEOAPIFY_API_KEY is unset or if geocoding fails.
+        Resolve a human-readable street address to (latitude, longitude) via Geoapify,
+        strongly biased to the restaurant's local service area (Takoradi, 35km radius)
+        so local searches do not erroneously resolve to Accra or other distant cities.
         """
         api_key = cls.get_api_key()
         query = (address_text or "").strip()
         if not api_key or not query:
             return None
 
-        cache_key = "maps:geo:" + hashlib.md5(f"{country_code.lower()}:{query.lower()}".encode("utf-8")).hexdigest()
+        origin_lat, origin_lng = cls.get_restaurant_origin()
+        cache_key = "maps:geo:v2:" + hashlib.md5(
+            f"{country_code.lower()}:{origin_lat}:{origin_lng}:{query.lower()}".encode("utf-8")
+        ).hexdigest()
         cached = cache.get(cache_key)
         if cached is not None:
             return cached
 
-        params = {
-            "text": query,
-            "limit": 1,
-            "format": "json",
-            "apiKey": api_key,
-        }
-        if country_code:
-            params["filter"] = f"countrycode:{country_code.lower()}"
+        # 1. Search strictly within 35 km of the restaurant origin (Sekondi-Takoradi) first
+        # 2. Fall back to country-wide search biased toward restaurant origin only if nothing found locally
+        attempts = [
+            {
+                "text": query,
+                "limit": 1,
+                "format": "json",
+                "filter": f"circle:{origin_lng},{origin_lat},35000",
+                "bias": f"proximity:{origin_lng},{origin_lat}",
+                "apiKey": api_key,
+            },
+            {
+                "text": query,
+                "limit": 1,
+                "format": "json",
+                "filter": f"countrycode:{country_code.lower()}" if country_code else "",
+                "bias": f"proximity:{origin_lng},{origin_lat}",
+                "apiKey": api_key,
+            },
+        ]
 
-        try:
-            response = requests.get(
-                cls.GEOAPIFY_GEOCODE_URL,
-                params=params,
-                timeout=cls.REQUEST_TIMEOUT_SECONDS,
-            )
-            response.raise_for_status()
-            results = response.json().get("results") or []
-            if not results:
+        for params in attempts:
+            clean_params = {k: v for k, v in params.items() if v}
+            try:
+                response = requests.get(
+                    cls.GEOAPIFY_GEOCODE_URL,
+                    params=clean_params,
+                    timeout=cls.REQUEST_TIMEOUT_SECONDS,
+                )
+                response.raise_for_status()
+                results = response.json().get("results") or []
+                if results:
+                    first = results[0]
+                    lat = Decimal(str(first["lat"])).quantize(Decimal("0.000001"))
+                    lng = Decimal(str(first["lon"])).quantize(Decimal("0.000001"))
+                    result = (lat, lng)
+                    cache.set(cache_key, result, cls.CACHE_TTL_SECONDS)
+                    return result
+            except Exception:
                 return None
-            first = results[0]
-            lat = Decimal(str(first["lat"])).quantize(Decimal("0.000001"))
-            lng = Decimal(str(first["lon"])).quantize(Decimal("0.000001"))
-            result = (lat, lng)
-            cache.set(cache_key, result, cls.CACHE_TTL_SECONDS)
-            return result
-        except Exception:
-            return None
+
+        return None
 
     @classmethod
     def driving_route_estimate(

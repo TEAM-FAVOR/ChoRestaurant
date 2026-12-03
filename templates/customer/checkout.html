@@ -1,8 +1,10 @@
 {% extends "customer/base.html" %}
+{% load static %}
 
 {% block title %}Checkout{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <div class="store-section-head">
     <div>
         <h2>Checkout</h2>
@@ -24,7 +26,12 @@
                 <label for="id_address_id">Saved delivery address</label>
                 <select id="id_address_id" name="address_id">
                     {% for addr in addresses %}
-                    <option value="{{ addr.pk }}" {% if selected_address and selected_address.pk == addr.pk %}selected{% endif %}>
+                    <option
+                        value="{{ addr.pk }}"
+                        data-lat="{{ addr.latitude|default:'' }}"
+                        data-lng="{{ addr.longitude|default:'' }}"
+                        {% if selected_address and selected_address.pk == addr.pk %}selected{% endif %}
+                    >
                         {{ addr.label }}{% if addr.is_default %} (Default){% endif %} — {{ addr.line1 }}, {{ addr.city }}
                     </option>
                     {% endfor %}
@@ -35,22 +42,51 @@
 
             <div class="auth-form-grid">
                 <div class="field">
-                    <label for="id_delivery_line1">Street address {% if addresses %}(if new){% endif %}</label>
+                    <label for="id_delivery_line1">Street / landmark in Takoradi {% if addresses %}(if new){% endif %}</label>
                     <input
                         id="id_delivery_line1"
                         type="text"
                         name="delivery_line1"
                         value="{{ form_values.delivery_line1 }}"
-                        placeholder="e.g. 14 Independence Ave, Ridge"
+                        placeholder="e.g. West View Clinic, Anaji, Market Circle"
                         autocomplete="street-address"
                         data-geoapify-autocomplete
                         data-geoapify-key="{{ GEOAPIFY_API_KEY }}"
+                        data-bias-lat="{{ RESTAURANT_LATITUDE }}"
+                        data-bias-lng="{{ RESTAURANT_LONGITUDE }}"
                         data-city-field="id_delivery_city"
+                        data-lat-field="id_delivery_lat"
+                        data-lng-field="id_delivery_lng"
                     >
                 </div>
                 <div class="field">
                     <label for="id_delivery_city">City</label>
                     <input id="id_delivery_city" type="text" name="delivery_city" value="{{ form_values.delivery_city|default:'Takoradi' }}" placeholder="Takoradi">
+                </div>
+            </div>
+
+            <input type="hidden" id="id_delivery_lat" name="delivery_lat" value="{{ form_values.delivery_lat }}">
+            <input type="hidden" id="id_delivery_lng" name="delivery_lng" value="{{ form_values.delivery_lng }}">
+
+            <div class="field" style="gap:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <label style="margin:0;">Pin your exact delivery location on the Takoradi map</label>
+                    <button type="button" class="btn-outline-sm" data-gps-locate>📍 Use my current location</button>
+                </div>
+                <div
+                    data-checkout-map
+                    data-geoapify-key="{{ GEOAPIFY_API_KEY }}"
+                    data-origin-lat="{{ RESTAURANT_LATITUDE }}"
+                    data-origin-lng="{{ RESTAURANT_LONGITUDE }}"
+                    data-lat-field="id_delivery_lat"
+                    data-lng-field="id_delivery_lng"
+                    data-street-field="id_delivery_line1"
+                    data-city-field="id_delivery_city"
+                    data-address-select="id_address_id"
+                    style="height:230px; width:100%; border-radius:14px; border:1px solid var(--line); overflow:hidden; z-index:1;"
+                ></div>
+                <div class="field-help" data-pin-readout>
+                    Tap anywhere on the Takoradi map or drag the green pin to mark your exact building/clinic (brown pin = Cho Restaurant).
                 </div>
             </div>
 
@@ -132,4 +168,6 @@
         </div>
     </aside>
 </div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="{% static 'js/shared/location-picker.js' %}" defer></script>
 {% endblock %}

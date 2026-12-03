@@ -90,10 +90,24 @@ def _get_existing_cart(request: HttpRequest) -> Cart | None:
     return Cart.objects.filter(session_key=session_key, user__isnull=True).first()
 
 
+def _parse_pinned_coords(lat_raw: str, lng_raw: str) -> tuple[Decimal, Decimal] | None:
+    try:
+        if not lat_raw or not lng_raw:
+            return None
+        lat = Decimal(str(lat_raw).strip()).quantize(Decimal("0.000001"))
+        lng = Decimal(str(lng_raw).strip()).quantize(Decimal("0.000001"))
+        if Decimal("-90") <= lat <= Decimal("90") and Decimal("-180") <= lng <= Decimal("180"):
+            return lat, lng
+    except Exception:
+        return None
+    return None
+
+
 def _calculate_delivery_fee(
     subtotal: Decimal,
     address: Address | None = None,
     fallback_address_text: str = "",
+    pinned_coords: tuple[Decimal, Decimal] | None = None,
 ) -> tuple[Decimal, bool]:
     """Return (delivery_fee, needs_manual_review) using RestaurantSettings + MapsFacade."""
     settings_obj = RestaurantSettings.get_solo()
@@ -103,8 +117,8 @@ def _calculate_delivery_fee(
     if settings_obj.delivery_fee_mode == DeliveryFeeMode.FLAT:
         return quantize_money(settings_obj.flat_delivery_fee), False
 
-    lat = address.latitude if address else None
-    lng = address.longitude if address else None
+    lat = pinned_coords[0] if pinned_coords else (address.latitude if address else None)
+    lng = pinned_coords[1] if pinned_coords else (address.longitude if address else None)
     if (lat is None or lng is None) and fallback_address_text:
         coords = MapsFacade.geocode_address(fallback_address_text)
         if coords:
@@ -245,10 +259,17 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
     form_values = {
         "delivery_line1": request.POST.get("delivery_line1", "").strip() if request.method == "POST" else "",
         "delivery_city": request.POST.get("delivery_city", "Takoradi").strip() if request.method == "POST" else "Takoradi",
+        "delivery_lat": request.POST.get("delivery_lat", "").strip() if request.method == "POST" else (
+            str(default_address.latitude) if default_address and default_address.latitude is not None else ""
+        ),
+        "delivery_lng": request.POST.get("delivery_lng", "").strip() if request.method == "POST" else (
+            str(default_address.longitude) if default_address and default_address.longitude is not None else ""
+        ),
         "payment_method": request.POST.get("payment_method", default_pm) if request.method == "POST" else default_pm,
         "promo_code": request.POST.get("promo_code", "").strip() if request.method == "POST" else "",
         "notes": request.POST.get("notes", "").strip() if request.method == "POST" else "",
     }
+    pinned_coords = _parse_pinned_coords(form_values["delivery_lat"], form_values["delivery_lng"])
 
     selected_address = default_address
     if request.method == "POST":
@@ -265,12 +286,13 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
         subtotal,
         selected_address,
         fallback_address_text=fallback_addr_text if selected_address is None else "",
+        pinned_coords=pinned_coords if selected_address is None else None,
     )
     discount_total = ZERO
 
     if request.method == "POST":
-        if selected_address is None and not form_values["delivery_line1"]:
-            messages.error(request, "Please select a saved delivery address or enter your street address.")
+        if selected_address is None and not form_values["delivery_line1"] and pinned_coords is None:
+            messages.error(request, "Please select a saved address, enter your street address, or pin your location on the map.")
         else:
             payment_method = (
                 form_values["payment_method"]
@@ -311,9 +333,22 @@ def checkout_view(request: HttpRequest) -> HttpResponse:
             total = quantize_money(max(ZERO, subtotal + delivery_fee - discount_total))
 
             with transaction.atomic():
+                order_address = selected_address
+                if order_address is None and pinned_coords is not None:
+                    order_address = Address.objects.create(
+                        user=request.user,
+                        label=(form_values["delivery_line1"] or "Pinned Location")[:50],
+                        line1=form_values["delivery_line1"] or "Pinned Takoradi Location",
+                        city=form_values["delivery_city"] or "Takoradi",
+                        state="Western Region",
+                        country="Ghana",
+                        latitude=pinned_coords[0],
+                        longitude=pinned_coords[1],
+                        is_default=not addresses,
+                    )
                 order = Order.objects.create(
                     customer=request.user,
-                    address=selected_address,
+                    address=order_address,
                     status=OrderStatus.PENDING,
                     payment_method=payment_method,
                     subtotal=subtotal,
