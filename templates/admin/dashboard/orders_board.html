@@ -1,0 +1,36 @@
+{% extends "admin/dashboard/base.html" %}
+{% load static %}
+
+{% block title %}Live order board{% endblock %}
+{% block heading %}Live order board{% endblock %}
+{% block subheading %}Track active kitchen orders in real time and advance tickets to the next stage.{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/admin/board.css' %}?v=2">
+{% endblock %}
+
+{% block content %}
+<div class="board-status-bar">
+    <div class="board-status-meta">
+        <span id="conn" class="conn" role="status">Connecting</span>
+        <span id="today" class="board-today">Loading today's totals…</span>
+    </div>
+    <div class="board-status-links">
+        <a class="ghost" href="{% url 'dashboard:staff_home' %}">Today's activity</a>
+        {% if user_role == "ADMIN" %}
+            <a class="ghost" href="{% url 'dashboard:reports' %}">Overview &amp; Reports</a>
+        {% endif %}
+    </div>
+</div>
+
+<section id="board" class="board" aria-live="polite"
+         data-feed="{% url 'dashboard:orders-board-feed' %}"
+         data-advance="{% url 'dashboard:orders-advance' reference='__ref__' %}"
+         data-poll="{{ poll_seconds }}" data-ws="{{ ws_url }}"></section>
+
+<div id="toast" class="toast" role="alert" hidden></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/admin/board.js' %}" defer></script>
+{% endblock %}

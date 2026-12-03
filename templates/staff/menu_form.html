@@ -1,0 +1,312 @@
+{% extends "admin/dashboard/base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block subheading %}{% if is_category %}Add or update a menu category and optional cover photo.{% else %}Upload an appetizing food photo from your computer or phone, or paste an image link.{% endif %}{% endblock %}
+
+{% block content %}
+<style>
+.menu-editor-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.95fr);
+    gap: 20px;
+    align-items: start;
+}
+.photo-preview-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 16px;
+    border: 1.5px dashed var(--line);
+    background: var(--surface-soft);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    margin-bottom: 14px;
+    cursor: pointer;
+    transition: border-color 160ms ease, background 160ms ease;
+}
+.photo-preview-box:hover,
+.photo-preview-box.is-dragover {
+    border-color: var(--caramel);
+    background: rgba(168, 121, 80, 0.08);
+}
+.photo-preview-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.photo-placeholder {
+    text-align: center;
+    padding: 20px;
+    color: var(--muted);
+}
+.photo-placeholder strong {
+    display: block;
+    color: var(--text);
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+.photo-placeholder span {
+    font-size: 12px;
+}
+.menu-field-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+}
+.menu-check-group {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 8px 0 4px;
+}
+.menu-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+}
+.menu-check-label input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+}
+.photo-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+@media (max-width: 820px) {
+    .menu-editor-grid,
+    .menu-field-row {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+        <div class="msg" style="border-color:var(--bad); color:var(--bad); margin-bottom:16px;">
+            {{ form.non_field_errors }}
+        </div>
+    {% endif %}
+
+    <div class="menu-editor-grid">
+        <div class="card">
+            <h2 style="margin-bottom:14px;">{% if is_category %}Category details{% else %}Dish details{% endif %}</h2>
+
+            {% if not is_category %}
+            <div class="menu-field-row">
+                <label>
+                    <span>Dish name</span>
+                    {{ form.name }}
+                    {{ form.name.errors }}
+                </label>
+                <label>
+                    <span>Category</span>
+                    {{ form.category }}
+                    {{ form.category.errors }}
+                </label>
+            </div>
+
+            <div class="menu-field-row">
+                <label>
+                    <span>Price ({{ currency }})</span>
+                    {{ form.price }}
+                    {{ form.price.errors }}
+                </label>
+                <label>
+                    <span>Prep time (minutes)</span>
+                    {{ form.prep_time_minutes }}
+                    {{ form.prep_time_minutes.errors }}
+                </label>
+            </div>
+
+            <label>
+                <span>Description</span>
+                {{ form.description }}
+                {{ form.description.errors }}
+            </label>
+
+            <div class="menu-check-group">
+                <label class="menu-check-label">{{ form.is_available }} <span>Available to order</span></label>
+                <label class="menu-check-label">{{ form.is_featured }} <span>Featured on storefront</span></label>
+            </div>
+            {% else %}
+            <div class="menu-field-row">
+                <label>
+                    <span>Category name</span>
+                    {{ form.name }}
+                    {{ form.name.errors }}
+                </label>
+                <label>
+                    <span>Sort order</span>
+                    {{ form.sort_order }}
+                    {{ form.sort_order.errors }}
+                </label>
+            </div>
+
+            <label>
+                <span>Description</span>
+                {{ form.description }}
+                {{ form.description.errors }}
+            </label>
+
+            <div class="menu-check-group">
+                <label class="menu-check-label">{{ form.is_active }} <span>Active on menu</span></label>
+            </div>
+            {% endif %}
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:20px;">
+                <button class="btn" type="submit">Save {% if is_category %}category{% else %}dish{% endif %}</button>
+                <a class="ghost" href="{{ back }}">Cancel</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2 style="margin-bottom:6px;">Food photo</h2>
+            <p class="sm" style="margin:0 0 14px;">JPG, PNG, or WebP (max 5 MB). Shown on the customer menu &amp; dish page.</p>
+
+            <div class="photo-preview-box" id="photo-dropzone" title="Click or drag a food image here">
+                {% if item and item.image %}
+                    <img id="photo-preview-img" src="{{ item.image.url }}" alt="{{ item.name }}">
+                    <div class="photo-placeholder" id="photo-placeholder" hidden>
+                        <strong>Click or drop a food photo</strong>
+                        <span>Supports camera, gallery, PNG, JPG, WebP</span>
+                    </div>
+                {% else %}
+                    <img id="photo-preview-img" src="" alt="Food preview" hidden>
+                    <div class="photo-placeholder" id="photo-placeholder">
+                        <svg class="i" style="width:36px;height:36px;margin:0 auto 8px;opacity:0.6;"><use href="#utensils"/></svg>
+                        <strong>Click or drop a food photo</strong>
+                        <span>Upload from PC or phone gallery / camera</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="photo-actions">
+                <button type="button" class="btn" id="pick-photo-btn" style="padding:8px 14px; font-size:12px;">
+                    Choose image file
+                </button>
+                {% if item and item.image %}
+                    <label class="menu-check-label" style="font-size:12px; color:var(--bad);">
+                        <input type="checkbox" name="image-clear" id="image-clear_id">
+                        <span>Remove current photo</span>
+                    </label>
+                {% endif %}
+            </div>
+
+            <div style="display:none;">
+                {{ form.image }}
+            </div>
+            {% if form.image.errors %}
+                <div class="sm" style="color:var(--bad); margin-bottom:10px;">{{ form.image.errors }}</div>
+            {% endif %}
+
+            <label style="margin-top:8px;">
+                <span>{{ form.image_url.label }}</span>
+                {{ form.image_url }}
+                <span class="sm">{{ form.image_url.help_text }}</span>
+                {{ form.image_url.errors }}
+            </label>
+        </div>
+    </div>
+</form>
+
+<script>
+(function () {
+    "use strict";
+    var fileInput = document.getElementById("id_image");
+    var urlInput = document.getElementById("id_image_url");
+    var dropzone = document.getElementById("photo-dropzone");
+    var pickBtn = document.getElementById("pick-photo-btn");
+    var previewImg = document.getElementById("photo-preview-img");
+    var placeholder = document.getElementById("photo-placeholder");
+    var clearCheck = document.getElementById("image-clear_id");
+
+    function showPreview(src) {
+        if (!previewImg || !placeholder) return;
+        if (src) {
+            previewImg.src = src;
+            previewImg.hidden = false;
+            placeholder.hidden = true;
+        } else {
+            previewImg.src = "";
+            previewImg.hidden = true;
+            placeholder.hidden = false;
+        }
+    }
+
+    function openPicker() {
+        if (fileInput) fileInput.click();
+    }
+
+    if (dropzone) {
+        dropzone.addEventListener("click", openPicker);
+        ["dragenter", "dragover"].forEach(function (ev) {
+            dropzone.addEventListener(ev, function (e) {
+                e.preventDefault();
+                dropzone.classList.add("is-dragover");
+            });
+        });
+        ["dragleave", "drop"].forEach(function (ev) {
+            dropzone.addEventListener(ev, function (e) {
+                e.preventDefault();
+                dropzone.classList.remove("is-dragover");
+            });
+        });
+        dropzone.addEventListener("drop", function (e) {
+            var files = e.dataTransfer && e.dataTransfer.files;
+            if (files && files.length && fileInput) {
+                fileInput.files = files;
+                fileInput.dispatchEvent(new Event("change"));
+            }
+        });
+    }
+
+    if (pickBtn) {
+        pickBtn.addEventListener("click", openPicker);
+    }
+
+    if (fileInput) {
+        fileInput.addEventListener("change", function () {
+            var file = fileInput.files && fileInput.files[0];
+            if (!file) return;
+            if (clearCheck) clearCheck.checked = false;
+            var reader = new FileReader();
+            reader.onload = function (evt) {
+                showPreview(evt.target.result);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    if (urlInput) {
+        urlInput.addEventListener("input", function () {
+            var val = urlInput.value.trim();
+            if (val.startsWith("http://") || val.startsWith("https://")) {
+                if (clearCheck) clearCheck.checked = false;
+                showPreview(val);
+            }
+        });
+    }
+
+    if (clearCheck) {
+        clearCheck.addEventListener("change", function () {
+            if (clearCheck.checked) {
+                if (fileInput) fileInput.value = "";
+                showPreview("");
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

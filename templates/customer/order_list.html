@@ -1,0 +1,45 @@
+{% extends "customer/base.html" %}
+
+{% block title %}My Orders{% endblock %}
+
+{% block content %}
+<div class="store-section-head">
+    <div>
+        <h2>My orders</h2>
+        <p>Track active deliveries, inspect past receipts, and review delivered meals.</p>
+    </div>
+    <a class="btn-sm-primary" href="{% url 'menu:menu-list' %}">Order more food</a>
+</div>
+
+{% if orders %}
+<div style="display:grid; gap:14px;">
+    {% for order in orders %}
+    <article class="glass-panel" style="padding:20px 22px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div>
+                <strong style="font-size:16px;">{{ order.reference }}</strong>
+                <span class="order-pill {{ order.status }}" style="margin-left:8px;">{{ order.get_status_display }}</span>
+                <div class="field-help" style="margin-top:4px;">
+                    Placed {{ order.placed_at|date:"j M Y, H:i" }} · {{ order.get_payment_method_display }}
+                    {% if order.delivery_city %} · {{ order.delivery_city }}{% endif %}
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <strong style="font-size:17px; color:var(--brand);">{{ order.formatted_total }}</strong>
+                <a class="btn-sm-ghost" href="{% url 'orders:order-detail' order.reference %}">View details</a>
+                {% if order.status == "OUT_FOR_DELIVERY" or order.status == "READY_FOR_PICKUP" %}
+                    <a class="btn-sm-primary" href="{% url 'delivery:customer-tracking' order.reference %}">Track delivery</a>
+                {% endif %}
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<section class="glass-panel" style="text-align:center; padding:44px 24px;">
+    <h2>No orders yet</h2>
+    <p class="sub">Place your first order from the ChoRestaurant menu to track it here.</p>
+    <a class="btn-sm-primary" style="padding:11px 20px; font-size:14px;" href="{% url 'menu:menu-list' %}">Browse Menu</a>
+</section>
+{% endif %}
+{% endblock %}

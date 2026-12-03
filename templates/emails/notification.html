@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ title }} | {{ restaurant_name }}</title>
+</head>
+<body style="margin:0; padding:24px; background:#F8F6F2; font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; color:#33251D;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px; margin:0 auto; background:#FFFFFF; border-radius:18px; border:1px solid #E9E1D8; overflow:hidden;">
+    <tr>
+      <td style="padding:24px 28px; background:#392419; color:#FFF9F2;">
+        <div style="font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:#D2A47C; font-weight:700;">{{ restaurant_name }}</div>
+        <h1 style="margin:6px 0 0; font-size:21px; line-height:1.25; color:#FFF9F2;">{{ title }}</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:26px 28px; font-size:15px; line-height:1.6; color:#33251D;">
+        <p style="margin:0 0 14px;">Hello {{ recipient_name }},</p>
+        <p style="margin:0 0 18px;">{{ message }}</p>
+        {% if order_reference %}
+          <div style="padding:12px 16px; border-radius:12px; background:#F3EEE8; border:1px solid #E9E1D8; font-size:13px; margin-bottom:18px;">
+            <strong>Order reference:</strong> {{ order_reference }}
+          </div>
+        {% endif %}
+        <p style="margin:0; font-size:13px; color:#88786B;">
+          Thank you for choosing {{ restaurant_name }} — Takoradi's fresh kitchen &amp; delivery service.
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:14px 28px; background:#F3EEE8; font-size:12px; color:#88786B;">
+        You received this notification from {{ restaurant_name }}. You can update your email &amp; SMS preferences anytime in your account profile.
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

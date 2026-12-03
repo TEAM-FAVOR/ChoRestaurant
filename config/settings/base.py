@@ -61,6 +61,23 @@ def parse_database_url(url: str) -> dict:
     raise ValueError(f"Unsupported DATABASE_URL scheme: {scheme}")
 
 
+def parse_cloudinary_url(url: str) -> dict:
+    """
+    Parse a CLOUDINARY_URL (cloudinary://api_key:api_secret@cloud_name)
+    into a CLOUDINARY_STORAGE dictionary for django-cloudinary-storage.
+    """
+    if not url:
+        return {}
+    parsed = urlparse(url)
+    if parsed.scheme.lower() != "cloudinary":
+        raise ValueError(f"Unsupported CLOUDINARY_URL scheme: {parsed.scheme}")
+    return {
+        "CLOUD_NAME": unquote(parsed.hostname or ""),
+        "API_KEY": unquote(parsed.username or ""),
+        "API_SECRET": unquote(parsed.password or ""),
+    }
+
+
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ.get(
     "DJANGO_SECRET_KEY",
@@ -84,6 +101,7 @@ DJANGO_APPS = [
 ]
 
 THIRD_PARTY_APPS = [
+    "channels",
     "rest_framework",
 ]
 
@@ -101,7 +119,7 @@ LOCAL_APPS = [
     "apps.dashboard.apps.DashboardConfig",
 ]
 
-INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+INSTALLED_APPS = ["daphne"] + DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 # Custom User Model (CRITICAL: Must be defined before first migration)
 AUTH_USER_MODEL = "accounts.User"
@@ -177,8 +195,8 @@ CURRENCY_SYMBOL = os.environ.get("CURRENCY_SYMBOL", "GH₵")
 # Restaurant & Delivery Fee Defaults (Used by Core, Orders & Dashboard)
 # -----------------------------------------------------------------------------
 RESTAURANT_NAME = os.environ.get("RESTAURANT_NAME", "Cho Restaurant")
-RESTAURANT_LATITUDE = Decimal(os.environ.get("RESTAURANT_LATITUDE", "5.603717"))
-RESTAURANT_LONGITUDE = Decimal(os.environ.get("RESTAURANT_LONGITUDE", "-0.186964"))
+RESTAURANT_LATITUDE = Decimal(os.environ.get("RESTAURANT_LATITUDE", "4.901600"))
+RESTAURANT_LONGITUDE = Decimal(os.environ.get("RESTAURANT_LONGITUDE", "-1.783100"))
 
 DELIVERY_FEE_MODE = os.environ.get("DELIVERY_FEE_MODE", "DISTANCE")
 FLAT_DELIVERY_FEE = Decimal(os.environ.get("FLAT_DELIVERY_FEE", "15.00"))
@@ -199,6 +217,7 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 CLOUDINARY_URL = os.environ.get("CLOUDINARY_URL", "").strip()
+CLOUDINARY_STORAGE = parse_cloudinary_url(CLOUDINARY_URL) if CLOUDINARY_URL else {}
 
 STORAGES = {
     "default": {
@@ -208,6 +227,10 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+
+# Compatibility attributes required by django-cloudinary-storage on Django 5+
+STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
+DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"
 
 # -----------------------------------------------------------------------------
 # Django REST Framework Configuration
@@ -220,6 +243,14 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticatedOrReadOnly",
     ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": os.environ.get("DRF_ANON_THROTTLE_RATE", "120/min"),
+        "user": os.environ.get("DRF_USER_THROTTLE_RATE", "300/min"),
+    },
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
 }
@@ -234,17 +265,99 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_ALWAYS_EAGER = get_env_bool("CELERY_TASK_ALWAYS_EAGER", False)
+CELERY_TASK_EAGER_PROPAGATES = get_env_bool("CELERY_TASK_EAGER_PROPAGATES", False)
+CELERY_BEAT_SCHEDULE = {
+    "prune-rider-locations-hourly": {
+        "task": "delivery.prune_rider_locations",
+        "schedule": 3600.0,
+    },
+}
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [REDIS_URL],
+            "capacity": 100,
+            "expiry": 10,
+        },
+    }
+}
+
+GPS_MIN_INTERVAL_SECONDS = int(os.environ.get("GPS_MIN_INTERVAL_SECONDS", "2"))
+LOCATION_HISTORY_RETENTION_MINUTES = int(
+    os.environ.get("LOCATION_HISTORY_RETENTION_MINUTES", "60")
+)
+RIDER_LOCATION_STALE_MINUTES = int(os.environ.get("RIDER_LOCATION_STALE_MINUTES", "15"))
+NOTIFICATION_SMS_GATEWAY_URL = os.environ.get("NOTIFICATION_SMS_GATEWAY_URL", "")
+GEOAPIFY_API_KEY = os.environ.get("GEOAPIFY_API_KEY", "").strip()
 
 # -----------------------------------------------------------------------------
-# Paystack & Email Configuration
+# Paystack, Email (SMTP) & SMS Configuration
 # -----------------------------------------------------------------------------
 PAYSTACK_SECRET_KEY = os.environ.get("PAYSTACK_SECRET_KEY", "")
 PAYSTACK_PUBLIC_KEY = os.environ.get("PAYSTACK_PUBLIC_KEY", "")
 
-DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@chorestaurant.com")
-EMAIL_BACKEND = os.environ.get(
-    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
-)
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Cho Restaurant <noreply@chorestaurant.com>")
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = get_env_bool("EMAIL_USE_TLS", True)
+EMAIL_USE_SSL = get_env_bool("EMAIL_USE_SSL", False)
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
+_configured_email_backend = os.environ.get("EMAIL_BACKEND", "").strip()
+if EMAIL_HOST and (
+    not _configured_email_backend
+    or _configured_email_backend == "django.core.mail.backends.console.EmailBackend"
+):
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+elif _configured_email_backend:
+    EMAIL_BACKEND = _configured_email_backend
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# SMS & Instant Phone Alert Providers: console, telegram (free), callmebot/whatsapp (free), arkesel, hubtel, twilio, webhook
+SMS_SENDER_ID = os.environ.get("SMS_SENDER_ID", "ChoKitchen").strip()
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+CALLMEBOT_API_KEY = os.environ.get("CALLMEBOT_API_KEY", "").strip()
+CALLMEBOT_PHONE = os.environ.get("CALLMEBOT_PHONE", "").strip()
+ARKESEL_API_KEY = os.environ.get("ARKESEL_API_KEY", "").strip()
+HUBTEL_CLIENT_ID = os.environ.get("HUBTEL_CLIENT_ID", "").strip()
+HUBTEL_CLIENT_SECRET = os.environ.get("HUBTEL_CLIENT_SECRET", "").strip()
+TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
+TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
+TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "").strip()
+SMS_GATEWAY_API_KEY = os.environ.get("SMS_GATEWAY_API_KEY", "").strip()
+_configured_sms_provider = os.environ.get("SMS_PROVIDER", "").strip().lower()
+if not _configured_sms_provider or _configured_sms_provider == "console":
+    if TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID:
+        SMS_PROVIDER = "telegram"
+    elif CALLMEBOT_API_KEY:
+        SMS_PROVIDER = "callmebot"
+    elif ARKESEL_API_KEY:
+        SMS_PROVIDER = "arkesel"
+    elif HUBTEL_CLIENT_ID and HUBTEL_CLIENT_SECRET:
+        SMS_PROVIDER = "hubtel"
+    elif TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN and TWILIO_FROM_NUMBER:
+        SMS_PROVIDER = "twilio"
+    elif NOTIFICATION_SMS_GATEWAY_URL:
+        SMS_PROVIDER = "webhook"
+    else:
+        SMS_PROVIDER = "console"
+else:
+    SMS_PROVIDER = _configured_sms_provider
+
+# Google OAuth 2.0 (Continue with Google for Customers & Riders)
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get("GOOGLE_OAUTH_CLIENT_SECRET", "").strip()
+GOOGLE_OAUTH_REDIRECT_URI = os.environ.get("GOOGLE_OAUTH_REDIRECT_URI", "").strip()
+
+# WebAuthn Passkeys (Face ID, Touch ID, Fingerprint, Windows Hello)
+PASSKEY_RP_ID = os.environ.get("PASSKEY_RP_ID", "").strip()
+PASSKEY_RP_NAME = os.environ.get("PASSKEY_RP_NAME", RESTAURANT_NAME).strip()
 
 # Default primary key field type (Matches BIGSERIAL in schema.sql)
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

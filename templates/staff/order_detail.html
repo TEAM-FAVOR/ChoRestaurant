@@ -1,0 +1,139 @@
+{% extends "admin/dashboard/base.html" %}
+
+{% block title %}Order {{ order.reference }}{% endblock %}
+{% block heading %}Order {{ order.reference }}{% endblock %}
+{% block subheading %}Inspect items, advance kitchen progress, dispatch a rider, or review the audit trail.{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;">
+    <a class="ghost" href="{% url 'dashboard:staff_orders' %}">← Back to orders</a>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        {% if next_status %}
+        <form method="post" action="{% url 'dashboard:staff_order_status' order.reference %}" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="{{ next_status }}">
+            <button type="submit" class="btn">{{ next_label }}</button>
+        </form>
+        {% endif %}
+        {% if can_mark_delivered %}
+        <form method="post" action="{% url 'dashboard:staff_order_status' order.reference %}" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="status" value="DELIVERED">
+            <button type="submit" class="btn">Mark delivered</button>
+        </form>
+        {% endif %}
+        {% if delivery %}
+            <a class="ghost" href="{% url 'delivery:customer-tracking' order.reference %}">Open live map →</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="two" style="align-items:start;">
+    <div style="display:grid; gap:18px;">
+        <div class="card">
+            <h2>Order items</h2>
+            {% for item in order.items.all %}
+                <div class="row">
+                    <span>{{ item.quantity }} × {{ item.name_snapshot }}</span>
+                    <b>{{ currency }} {{ item.line_total|floatformat:2 }}</b>
+                </div>
+            {% empty %}
+                <p class="sm">No items recorded.</p>
+            {% endfor %}
+            <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
+                <div class="row"><span>Subtotal</span><b>{{ currency }} {{ order.subtotal|floatformat:2 }}</b></div>
+                <div class="row"><span>Delivery fee</span><b>{{ currency }} {{ order.delivery_fee|floatformat:2 }}</b></div>
+                {% if order.discount_total > 0 %}
+                    <div class="row"><span>Discount</span><b>− {{ currency }} {{ order.discount_total|floatformat:2 }}</b></div>
+                {% endif %}
+                <div class="row"><strong>Total</strong><strong>{{ order.formatted_total }}</strong></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Status history</h2>
+            {% for entry in order.status_history.all %}
+                <div class="row" style="align-items:flex-start;">
+                    <div>
+                        <strong>{{ entry.get_status_display }}</strong>
+                        {% if entry.note %}<div class="sm">{{ entry.note }}</div>{% endif %}
+                    </div>
+                    <div class="sm" style="text-align:right;">
+                        {{ entry.created_at|date:"j M Y, H:i" }}<br>
+                        {% if entry.changed_by %}{{ entry.changed_by.username }}{% else %}system{% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <p class="sm">No history entries yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div style="display:grid; gap:18px;">
+        <div class="card">
+            <h2>Customer &amp; delivery</h2>
+            <div class="row"><span>Status</span><span class="tag {% if order.status == 'DELIVERED' %}good{% elif order.status == 'CANCELLED' %}bad{% else %}warn{% endif %}">{{ order.get_status_display }}</span></div>
+            <div class="row"><span>Customer</span><b>{{ order.customer.get_full_name|default:order.customer.username }}</b></div>
+            <div class="row"><span>Phone</span><b>{{ order.customer.phone|default:"—" }}</b></div>
+            <div class="row"><span>Payment</span><b>{{ order.get_payment_method_display }}</b></div>
+            <div class="row">
+                <span>Destination</span>
+                <b style="text-align:right;">
+                    {{ order.delivery_line1|default:"—" }}{% if order.delivery_city %}, {{ order.delivery_city }}{% endif %}
+                </b>
+            </div>
+            {% if order.notes %}
+                <div class="note" style="margin-top:12px;">Customer note: {{ order.notes }}</div>
+            {% endif %}
+            {% if delivery %}
+                <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line);">
+                    <div class="row"><span>Assigned rider</span><b>{% if delivery.rider %}{{ delivery.rider.user.get_full_name|default:delivery.rider.user.username }}{% else %}Unassigned{% endif %}</b></div>
+                    <div class="row"><span>Delivery status</span><b>{{ delivery.get_status_display }}</b></div>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if can_dispatch %}
+        <div class="card">
+            <h2>Dispatch to rider</h2>
+            <p class="sm" style="margin:-4px 0 14px;">Order is ready for pickup. Assign an available verified rider now.</p>
+            <form method="post" action="{% url 'dashboard:staff_assign_rider' order.reference %}" class="auth-form">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="order">
+                <div class="field">
+                    <label for="id_rider_id">Select rider</label>
+                    <select id="id_rider_id" name="rider_id">
+                        <option value="">Auto-assign nearest available rider</option>
+                        {% for rider in available_riders %}
+                            <option value="{{ rider.pk }}">
+                                {{ rider.user.get_full_name|default:rider.user.username }} ({{ rider.vehicle_type }} · {{ rider.plate_number|default:"No plate" }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="id_dispatch_notes">Dispatch note (optional)</label>
+                    <input id="id_dispatch_notes" type="text" name="notes" placeholder="Handle with care, hot soup…">
+                </div>
+                <button type="submit" class="btn">Assign rider &amp; dispatch</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if can_cancel %}
+        <div class="card">
+            <h2>Cancel order</h2>
+            <form method="post" action="{% url 'dashboard:staff_order_status' order.reference %}" class="auth-form">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="CANCELLED">
+                <div class="field">
+                    <label for="id_cancel_note">Cancellation reason</label>
+                    <input id="id_cancel_note" type="text" name="note" required placeholder="e.g. Customer requested cancellation">
+                </div>
+                <button type="submit" class="btn-danger-sm" style="padding:10px 14px; font-size:13px;">Cancel this order</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

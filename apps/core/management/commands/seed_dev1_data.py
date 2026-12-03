@@ -2,7 +2,7 @@
 Management command to seed Developer 1's foundational data:
   - Singleton RestaurantSettings (Ghana & GHS defaults)
   - Demo users for all 4 roles: ADMIN, STAFF, RIDER, CUSTOMER
-  - Default delivery address in Accra, Ghana for the demo customer
+  - Default delivery address in Takoradi, Ghana for the demo customer
   - Verified RiderProfile for the demo rider
   - Sample Ghanaian & Continental food categories and food items
 """
@@ -81,12 +81,12 @@ class Command(BaseCommand):
 
         rider_profile, _ = RiderProfile.objects.get_or_create(user=rider_user)
         rider_profile.vehicle_type = "MOTORCYCLE"
-        rider_profile.plate_number = "GR-4521-26"
+        rider_profile.plate_number = "WR-4521-26"
         rider_profile.is_available = True
         rider_profile.is_verified = True
         rider_profile.location_consent = True
-        rider_profile.current_lat = Decimal("5.610000")
-        rider_profile.current_lng = Decimal("-0.182000")
+        rider_profile.current_lat = Decimal("4.896500")
+        rider_profile.current_lng = Decimal("-1.771200")
         rider_profile.save()
 
         # 4. Customer user
@@ -110,14 +110,14 @@ class Command(BaseCommand):
             user=customer_user,
             label="Home",
             defaults={
-                "line1": "14 Independence Avenue",
-                "line2": "Ridge",
-                "city": "Accra",
-                "state": "Greater Accra",
-                "postal_code": "GA-050-1234",
+                "line1": "14 Liberation Road",
+                "line2": "Airport Ridge",
+                "city": "Takoradi",
+                "state": "Western Region",
+                "postal_code": "WS-202-1234",
                 "country": "Ghana",
-                "latitude": Decimal("5.573100"),
-                "longitude": Decimal("-0.196900"),
+                "latitude": Decimal("4.918200"),
+                "longitude": Decimal("-1.794500"),
                 "is_default": True,
             },
         )

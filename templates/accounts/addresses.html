@@ -1,0 +1,77 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Delivery Addresses{% endblock %}
+
+{% block content %}
+<div class="account-container">
+    {% if messages %}
+        <div style="display:grid; gap:8px;">
+            {% for message in messages %}
+                <div class="auth-alert auth-alert-info">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="account-grid">
+        <section class="glass-panel">
+            <h2>Saved delivery addresses ({{ addresses|length }})</h2>
+            <p class="sub">Choose a default address or update an existing location.</p>
+
+            {% if addresses %}
+                <div class="address-list">
+                    {% for addr in addresses %}
+                        <div class="address-card">
+                            <div>
+                                <strong>{{ addr.label }}</strong>
+                                {% if addr.is_default %}<span class="address-badge">Default</span>{% endif %}
+                                <div class="field-help">
+                                    {{ addr.line1 }}{% if addr.line2 %}, {{ addr.line2 }}{% endif %}, {{ addr.city }}, {{ addr.state }} ({{ addr.country }})
+                                </div>
+                                {% if addr.latitude and addr.longitude %}
+                                    <div class="field-help">GPS: {{ addr.latitude }}, {{ addr.longitude }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="address-actions">
+                                {% if not addr.is_default %}
+                                    <form method="post" action="{% url 'accounts:address-set-default' addr.pk %}" style="margin:0;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn-outline-sm">Set default</button>
+                                    </form>
+                                {% endif %}
+                                <a class="btn-outline-sm" href="{% url 'accounts:address-edit' addr.pk %}">Edit</a>
+                                <form method="post" action="{% url 'accounts:address-delete' addr.pk %}" style="margin:0;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-danger-sm">Remove</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="field-help">You have no saved delivery addresses yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="glass-panel">
+            <h2>Add new address</h2>
+            <p class="sub">Enter street details and optional GPS coordinates.</p>
+
+            <form method="post" class="auth-form" novalidate>
+                {% csrf_token %}
+                {% for f in form %}
+                    {% if f.field.widget.input_type == "checkbox" %}
+                        <label class="field-check">{{ f }} <span>{{ f.label }}</span></label>
+                    {% else %}
+                        <div class="field">
+                            <label for="{{ f.id_for_label }}">{{ f.label }}</label>
+                            {{ f }}
+                            {% if f.errors %}<ul class="field-errors">{% for e in f.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+                <button class="auth-submit" type="submit">Save address</button>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}

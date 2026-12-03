@@ -1,0 +1,12 @@
+{% extends "admin/dashboard/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+<form method="post"{% if multipart %} enctype="multipart/form-data"{% endif %}>{% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for f in form %}<label>{{ f.label }}{{ f }}{% if f.help_text %}<span class="sm">{{ f.help_text }}</span>{% endif %}{{ f.errors }}</label>{% endfor %}
+  <button class="btn" type="submit">Save</button> <a class="ghost" href="{{ back }}">Cancel</a>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,150 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#513323">
+<title>{% block title %}Dashboard{% endblock %} | ChoRestaurant</title>
+<link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin/glass-system.css' %}">
+<link rel="stylesheet" href="{% static 'css/shared/auth.css' %}">
+<link rel="stylesheet" href="{% static 'css/shared/food-backdrop.css' %}">
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+{% include "partials/food_backdrop.html" %}
+
+<svg class="icon-library" aria-hidden="true">
+<defs>
+<symbol id="bars" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15v3M12 9v9M17 5v13"/></symbol>
+<symbol id="tag" viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.4 6.1-.9z"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></symbol>
+<symbol id="chef" viewBox="0 0 24 24"><path d="M6 14a4 4 0 1 1 2-7.5A4 4 0 0 1 16 6.5 4 4 0 1 1 18 14v6H6z"/><path d="M6 17h12"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+<symbol id="truck" viewBox="0 0 24 24"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></symbol>
+<symbol id="utensils" viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3v18M16 3c2.5 0 4 2.5 4 6s-1.5 5-4 5"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><circle cx="17.5" cy="9.5" r="2.5"/><path d="M16.5 14.5c2.7.4 5 2.3 5 5.5"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+</defs>
+</svg>
+
+<div class="app-shell">
+
+<aside class="sidebar">
+    <div class="sidebar-top-row">
+        <a class="brand" href="{% url 'dashboard:home' %}">
+            <span class="brand-mark"><svg class="i"><use href="#chef"/></svg></span>
+            <span class="brand-copy">
+                <strong>ChoRestaurant</strong>
+                <small>Management portal</small>
+            </span>
+        </a>
+        <div class="sidebar-mobile-user">
+            <a href="{% url 'dashboard:profile' %}" class="sidebar-mobile-btn">Profile</a>
+            <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="sidebar-mobile-btn sidebar-mobile-logout">Sign out</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="sidebar-label">WORKSPACE</div>
+
+    <nav class="sidebar-nav" aria-label="Main navigation">
+        {% if user_role == "ADMIN" %}
+        <a href="{% url 'dashboard:reports' %}" class="nav-link {% if active == 'reports' %}on{% endif %}">
+            <svg class="i"><use href="#home"/></svg><span>Overview &amp; Reports</span>
+        </a>
+        <a href="{% url 'dashboard:promos' %}" class="nav-link {% if active == 'promos' %}on{% endif %}">
+            <svg class="i"><use href="#tag"/></svg><span>Promo codes</span>
+        </a>
+        <a href="{% url 'dashboard:campaigns' %}" class="nav-link {% if active == 'campaigns' %}on{% endif %}">
+            <svg class="i"><use href="#flag"/></svg><span>Campaigns</span>
+        </a>
+        <a href="{% url 'dashboard:reviews' %}" class="nav-link {% if active == 'reviews' %}on{% endif %}">
+            <svg class="i"><use href="#star"/></svg><span>Customer reviews</span>
+        </a>
+        <a href="{% url 'dashboard:team_list' %}" class="nav-link {% if active == 'team' %}on{% endif %}">
+            <svg class="i"><use href="#users"/></svg><span>Team &amp; staff</span>
+        </a>
+        <div class="sidebar-label" style="margin-top:14px;">OPERATIONS</div>
+        {% endif %}
+        <a href="{% url 'dashboard:staff_home' %}" class="nav-link {% if active == 'staff' %}on{% endif %}">
+            <svg class="i"><use href="#clock"/></svg><span>Today's activity</span>
+        </a>
+        <a href="{% url 'dashboard:orders-board' %}" class="nav-link {% if active == 'board' %}on{% endif %}">
+            <svg class="i"><use href="#bars"/></svg><span>Live order board</span>
+        </a>
+        <a href="{% url 'dashboard:staff_orders' %}" class="nav-link {% if active == 'staff_orders' %}on{% endif %}">
+            <svg class="i"><use href="#list"/></svg><span>Order management</span>
+        </a>
+        <a href="{% url 'dashboard:staff_dispatch' %}" class="nav-link {% if active == 'staff_dispatch' %}on{% endif %}">
+            <svg class="i"><use href="#truck"/></svg><span>Rider dispatch</span>
+        </a>
+        <a href="{% url 'dashboard:staff_menu' %}" class="nav-link {% if active == 'staff_menu' %}on{% endif %}">
+            <svg class="i"><use href="#utensils"/></svg><span>Menu &amp; availability</span>
+        </a>
+        <a href="{% url 'notifications:inbox' %}" class="nav-link {% if active == 'notifications' %}on{% endif %}">
+            <svg class="i"><use href="#bell"/></svg><span>Email &amp; SMS Log</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <a class="sidebar-profile {% if active == 'profile' %}on{% endif %}" href="{% url 'dashboard:profile' %}" style="text-decoration:none; color:inherit;">
+            <div class="profile-avatar">{{ user.get_username|first|upper }}</div>
+            <div class="profile-copy">
+                <strong>{{ user.get_username }}</strong>
+                <small>{{ user_role }}</small>
+            </div>
+        </a>
+        <form method="post" action="{% url 'accounts:logout' %}" class="sidebar-logout-form">
+            {% csrf_token %}
+            <button type="submit" class="sidebar-logout-btn">Sign out</button>
+        </form>
+        <div class="sidebar-caption">ChoRestaurant Management</div>
+    </div>
+</aside>
+
+<main class="main-area">
+    <header class="topbar">
+        <div class="page-heading">
+            <div class="eyebrow">RESTAURANT MANAGEMENT</div>
+            <h1>{% block heading %}Dashboard{% endblock %}</h1>
+            <p>{% block subheading %}Monitor your restaurant operations and performance.{% endblock %}</p>
+        </div>
+
+        <div class="topbar-actions">
+            <span class="role-indicator">{{ user_role }}</span>
+            <button class="theme" id="theme" type="button" aria-label="Toggle colour theme">
+                <span class="theme-icon">◐</span>
+                <span>Appearance</span>
+            </button>
+        </div>
+    </header>
+
+    <section class="page-content">
+        {% for m in messages %}
+        <div class="msg">{{ m }}</div>
+        {% endfor %}
+
+        {% block content %}{% endblock %}
+    </section>
+
+    <footer class="page-footer">
+        <span>ChoRestaurant</span>
+        <span>Restaurant Management System</span>
+    </footer>
+</main>
+
+</div>
+
+<script src="{% static 'js/admin/dashboard.js' %}" defer></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
+

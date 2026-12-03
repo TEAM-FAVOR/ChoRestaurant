@@ -1,0 +1,19 @@
+{% extends "admin/dashboard/base.html" %}
+{% block title %}Promo codes{% endblock %}
+{% block heading %}Promo codes{% endblock %}
+{% block content %}
+<p><a class="btn" href="{% url 'dashboard:promo_create' %}">New promo code</a></p>
+<div class="card"><div class="scroll"><table>
+<tr><th>Code</th><th>Discount</th><th>Min order</th><th>Used</th><th>Valid until</th><th>Status</th><th></th></tr>
+{% for p in promos %}<tr>
+  <td><code>{{ p.code }}</code>{% if p.campaign %}<div class="sm">{{ p.campaign.title }}</div>{% endif %}</td>
+  <td>{% if p.discount_type == "PERCENTAGE" %}{{ p.discount_value|floatformat:"-2" }}%{% else %}{{ currency }} {{ p.discount_value|floatformat:2 }}{% endif %}{% if p.applies_to_delivery_fee %} <span class="sm">incl. delivery</span>{% endif %}</td>
+  <td>{{ currency }} {{ p.min_order_amount|floatformat:2 }}</td>
+  <td>{{ p.used_count }}{% if p.max_uses %} / {{ p.max_uses }}{% endif %}</td>
+  <td>{% if p.valid_until %}{{ p.valid_until|date:"j M Y H:i" }}{% else %}No expiry{% endif %}</td>
+  <td><span class="pill {{ p.status_tone }}">{{ p.status_label }}</span></td>
+  <td><a class="ghost" href="{% url 'dashboard:promo_edit' p.pk %}">Edit</a>
+    <form class="inline" method="post" action="{% url 'dashboard:promo_toggle' p.pk %}">{% csrf_token %}<button class="ghost">{% if p.is_active %}Deactivate{% else %}Activate{% endif %}</button></form></td>
+</tr>{% empty %}<tr><td colspan="7" class="sm">No promo codes yet.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

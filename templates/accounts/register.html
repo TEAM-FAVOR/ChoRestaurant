@@ -1,0 +1,130 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Create Account{% endblock %}
+
+{% block content %}
+<section class="auth-split" aria-label="Create a ChoRestaurant account">
+    <aside class="auth-showcase">
+        <div>
+            <span class="auth-showcase-kicker">Join ChoRestaurant</span>
+            <h2>Fresh meals delivered right to your door.</h2>
+            <p>Create your customer account to save delivery addresses, track orders in real time, and leave dish reviews.</p>
+        </div>
+
+        <ul class="auth-pillars">
+            <li>
+                <svg class="i"><use href="#clock"/></svg>
+                <div>
+                    <strong>Faster checkout</strong>
+                    <span>Save your home and office delivery addresses once for instant reordering.</span>
+                </div>
+            </li>
+            <li>
+                <svg class="i"><use href="#shield"/></svg>
+                <div>
+                    <strong>Live delivery updates</strong>
+                    <span>Follow your rider and order status from kitchen confirmation to doorstep arrival.</span>
+                </div>
+            </li>
+        </ul>
+    </aside>
+
+    <div class="auth-panel">
+        <div class="auth-panel-head">
+            <div class="eyebrow">GET STARTED</div>
+            <h1>Create account</h1>
+            <p>Fill in your details below to register as a customer.</p>
+        </div>
+
+        {% if form.non_field_errors %}
+            <div class="auth-alert auth-alert-error" role="alert" style="margin-bottom:16px;">
+                {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="auth-alt-stack">
+            <a class="auth-alt-btn" href="{% url 'accounts:google-login' %}?role=CUSTOMER">
+                <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.72 1.22 9.22 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.19a24.0 24.0 0 0 0 0 21.56l7.98-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                <span>Continue with Google</span>
+            </a>
+        </div>
+
+        <div class="auth-divider">or sign up with email</div>
+
+        <form method="post" class="auth-form" novalidate>
+            {% csrf_token %}
+
+            <div class="auth-form-grid">
+                <div class="field">
+                    <label for="{{ form.first_name.id_for_label }}">First name</label>
+                    {{ form.first_name }}
+                    {% if form.first_name.errors %}
+                        <ul class="field-errors">{% for e in form.first_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+                <div class="field">
+                    <label for="{{ form.last_name.id_for_label }}">Last name</label>
+                    {{ form.last_name }}
+                    {% if form.last_name.errors %}
+                        <ul class="field-errors">{% for e in form.last_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="auth-form-grid">
+                <div class="field">
+                    <label for="{{ form.username.id_for_label }}">Username</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}
+                        <ul class="field-errors">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+                <div class="field">
+                    <label for="{{ form.phone.id_for_label }}">Phone</label>
+                    {{ form.phone }}
+                    {% if form.phone.errors %}
+                        <ul class="field-errors">{% for e in form.phone.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="{{ form.email.id_for_label }}">Email address</label>
+                {{ form.email }}
+                {% if form.email.errors %}
+                    <ul class="field-errors">{% for e in form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+
+            <div class="auth-form-grid">
+                <div class="field">
+                    <label for="{{ form.password1.id_for_label }}">Password</label>
+                    {{ form.password1 }}
+                    {% if form.password1.errors %}
+                        <ul class="field-errors">{% for e in form.password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+                <div class="field">
+                    <label for="{{ form.password2.id_for_label }}">Confirm password</label>
+                    {{ form.password2 }}
+                    {% if form.password2.errors %}
+                        <ul class="field-errors">{% for e in form.password2.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <button class="auth-submit" type="submit">Create account</button>
+        </form>
+
+        <div class="auth-footer-note">
+            <span>Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a></span>
+            <a href="{% url 'accounts:register-rider' %}">Register as a rider →</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

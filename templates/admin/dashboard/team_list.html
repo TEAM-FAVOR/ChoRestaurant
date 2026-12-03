@@ -1,0 +1,83 @@
+{% extends "admin/dashboard/base.html" %}
+
+{% block title %}Team &amp; Staff{% endblock %}
+{% block heading %}Team &amp; Staff{% endblock %}
+{% block subheading %}Add restaurant staff or administrators and control workspace account access.{% endblock %}
+
+{% block content %}
+<div class="grid" style="margin-bottom:20px;">
+    <div class="kpi"><span>Staff accounts</span><b>{{ staff_count }}</b></div>
+    <div class="kpi"><span>Administrators</span><b>{{ admin_count }}</b></div>
+    <div class="kpi"><span>Active members</span><b>{{ active_count }}</b></div>
+    <div class="kpi"><span>Riders pending verification</span><b>{{ pending_riders }}</b></div>
+</div>
+
+{% if pending_riders %}
+<div class="note" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:18px;">
+    <span><strong>{{ pending_riders }}</strong> new self-registered rider{{ pending_riders|pluralize }} awaiting verification.</span>
+    <a class="ghost" href="{% url 'dashboard:staff_dispatch' %}">Review riders in Dispatch →</a>
+</div>
+{% endif %}
+
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px;">
+        <h2 style="margin:0;">Management &amp; kitchen team ({{ members|length }})</h2>
+        <a class="btn" href="{% url 'dashboard:staff_create' %}">+ Add staff member</a>
+    </div>
+
+    {% if members %}
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Member</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Joined</th>
+                    <th style="text-align:right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for member in members %}
+                <tr>
+                    <td>
+                        <strong>{{ member.get_full_name|default:member.username }}</strong>
+                        <div class="sm">@{{ member.username }}</div>
+                    </td>
+                    <td>{{ member.email }}</td>
+                    <td class="sm">{{ member.phone|default:"—" }}</td>
+                    <td>
+                        <span class="tag {% if member.role == 'ADMIN' %}warn{% else %}mute{% endif %}">
+                            {{ member.get_role_display }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="tag {% if member.is_active %}good{% else %}bad{% endif %}">
+                            {% if member.is_active %}Active{% else %}Inactive{% endif %}
+                        </span>
+                    </td>
+                    <td class="sm">{{ member.date_joined|date:"j M Y" }}</td>
+                    <td style="text-align:right;">
+                        {% if member.pk == request.user.pk %}
+                            <span class="sm">Current user</span>
+                        {% else %}
+                            <form method="post" action="{% url 'dashboard:staff_toggle' member.pk %}" style="display:inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="ghost" style="padding:6px 11px; font-size:12px;">
+                                    {% if member.is_active %}Deactivate{% else %}Activate{% endif %}
+                                </button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p class="sm">No staff members yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

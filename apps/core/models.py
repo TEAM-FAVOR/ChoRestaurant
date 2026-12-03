@@ -106,13 +106,13 @@ class RestaurantSettings(TimeStampedModel):
         max_digits=9,
         decimal_places=6,
         default=Decimal("5.603717"),
-        help_text="Restaurant latitude (Accra default: 5.603717).",
+        help_text="Restaurant latitude (Takoradi default: 5.603717).",
     )
     origin_longitude = models.DecimalField(
         max_digits=9,
         decimal_places=6,
         default=Decimal("-0.186964"),
-        help_text="Restaurant longitude (Accra default: -0.186964).",
+        help_text="Restaurant longitude (Takoradi default: -0.186964).",
     )
     delivery_fee_mode = models.CharField(
         max_length=20,
@@ -187,8 +187,8 @@ class RestaurantSettings(TimeStampedModel):
                 "operating_country": getattr(settings, "DEFAULT_COUNTRY", "Ghana"),
                 "currency": getattr(settings, "DEFAULT_CURRENCY", "GHS"),
                 "currency_symbol": getattr(settings, "CURRENCY_SYMBOL", "GH₵"),
-                "origin_latitude": getattr(settings, "RESTAURANT_LATITUDE", Decimal("5.603717")),
-                "origin_longitude": getattr(settings, "RESTAURANT_LONGITUDE", Decimal("-0.186964")),
+                "origin_latitude": getattr(settings, "RESTAURANT_LATITUDE", Decimal("4.901600")),
+                "origin_longitude": getattr(settings, "RESTAURANT_LONGITUDE", Decimal("-1.783100")),
                 "delivery_fee_mode": getattr(settings, "DELIVERY_FEE_MODE", DeliveryFeeMode.DISTANCE),
                 "flat_delivery_fee": getattr(settings, "FLAT_DELIVERY_FEE", Decimal("15.00")),
                 "base_delivery_fee": getattr(settings, "BASE_DELIVERY_FEE", Decimal("10.00")),

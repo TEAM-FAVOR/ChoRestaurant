@@ -1,0 +1,146 @@
+{% extends "accounts/base.html" %}
+
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+<section class="auth-split" aria-label="Sign in to ChoRestaurant">
+    <aside class="auth-showcase">
+        <div>
+            <span class="auth-showcase-kicker">ChoRestaurant Portal</span>
+            <h2>Welcome back to the kitchen &amp; operations hub.</h2>
+            <p>Sign in with your ChoRestaurant account to manage live orders, promotions, reviews, deliveries, or your customer profile.</p>
+        </div>
+
+        <ul class="auth-pillars">
+            <li>
+                <svg class="i"><use href="#spark"/></svg>
+                <div>
+                    <strong>Role-based workspace</strong>
+                    <span>Admins, kitchen staff, riders, and customers are routed straight to their dedicated interface.</span>
+                </div>
+            </li>
+            <li>
+                <svg class="i"><use href="#clock"/></svg>
+                <div>
+                    <strong>Real-time operations</strong>
+                    <span>Track live kitchen orders, delivery dispatches, and daily revenue trends in one place.</span>
+                </div>
+            </li>
+            <li>
+                <svg class="i"><use href="#shield"/></svg>
+                <div>
+                    <strong>Protected sessions</strong>
+                    <span>Authenticated with Django session security, CSRF protection, and role enforcement.</span>
+                </div>
+            </li>
+        </ul>
+    </aside>
+
+    <div class="auth-panel">
+        <div class="auth-panel-head">
+            <div class="eyebrow">AUTHENTICATION</div>
+            <h1>Sign in</h1>
+            <p>Enter your username or email and password to continue.</p>
+        </div>
+
+        {% if messages %}
+            <div style="display:grid; gap:8px; margin-bottom:16px;">
+                {% for message in messages %}
+                    <div class="auth-alert auth-alert-info">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+            <div class="auth-alert auth-alert-error" role="alert" style="margin-bottom:16px;">
+                {% for error in form.non_field_errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="auth-alt-stack" aria-label="Quick sign-in for Customers and Riders">
+            <a
+                class="auth-alt-btn"
+                href="{% url 'accounts:google-login' %}?role=CUSTOMER{% if next %}&next={{ next|urlencode }}{% endif %}"
+            >
+                <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.72 1.22 9.22 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 0 1 0-9.18l-7.98-6.19a24.0 24.0 0 0 0 0 21.56l7.98-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                <span>Continue with Google (Customer / Rider)</span>
+            </a>
+
+            <button
+                type="button"
+                class="auth-alt-btn auth-alt-btn-passkey"
+                data-passkey-login
+                data-options-url="{% url 'accounts:passkey-login-options' %}"
+                data-verify-url="{% url 'accounts:passkey-login-verify' %}"
+            >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+                    <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+                    <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+                    <path d="M2 12a10 10 0 0 1 18-6"/>
+                    <path d="M2 16h.01"/>
+                    <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+                    <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+                    <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+                    <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+                </svg>
+                <span>Sign in with Passkey (Face ID / Fingerprint)</span>
+            </button>
+
+            <div data-passkey-login-status hidden role="status"></div>
+        </div>
+
+        <div class="auth-divider">or sign in with password</div>
+
+        <form method="post" class="auth-form" novalidate>
+            {% csrf_token %}
+            {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            <div class="field">
+                <label for="{{ form.identifier.id_for_label }}">{{ form.identifier.label }}</label>
+                {{ form.identifier }}
+                {% if form.identifier.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.identifier.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <div class="field">
+                <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                <div class="password-wrap">
+                    {{ form.password }}
+                    <button
+                        type="button"
+                        class="password-toggle"
+                        data-toggle-password="{{ form.password.id_for_label }}"
+                        aria-label="Toggle password visibility"
+                        aria-pressed="false"
+                    >Show</button>
+                </div>
+                {% if form.password.errors %}
+                    <ul class="field-errors">
+                        {% for error in form.password.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+
+            <button class="auth-submit" type="submit">Sign in</button>
+        </form>
+
+        <div class="auth-footer-note">
+            <span>New here? <a href="{% url 'accounts:register' %}">Customer sign up</a></span>
+            <a href="{% url 'accounts:register-rider' %}">Become a delivery rider →</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#513323">
+  <title>{% block title %}{{ RESTAURANT_NAME }} | Delivery{% endblock %}</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{% static 'css/admin/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/admin/glass-system.css' %}">
+  <link rel="stylesheet" href="{% static 'css/shared/auth.css' %}">
+  <link rel="stylesheet" href="{% static 'css/customer/storefront.css' %}">
+  <link rel="stylesheet" href="{% static 'css/shared/food-backdrop.css' %}">
+  <link rel="stylesheet" href="{% static 'css/rider/rider.css' %}?v=2">
+</head>
+<body>
+  {% include "partials/food_backdrop.html" %}
+
+  <svg class="icon-library" aria-hidden="true">
+    <defs>
+      <symbol id="chef" viewBox="0 0 24 24"><path d="M6 14a4 4 0 1 1 2-7.5A4 4 0 0 1 16 6.5 4 4 0 1 1 18 14v6H6z"/><path d="M6 17h12"/></symbol>
+      <symbol id="bag" viewBox="0 0 24 24"><path d="M6 7h12l1 13H5L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="store-page">
+    {% include "partials/navbar.html" %}
+
+    <main class="store-wrap rider-stage" style="flex:1;">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="store-footer">
+      <span>{{ RESTAURANT_NAME }} · Live Delivery &amp; Rider Tracking</span>
+      <span>Powered by real-time GPS &amp; WebSockets</span>
+    </footer>
+  </div>
+
+  <script src="{% static 'js/admin/dashboard.js' %}" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

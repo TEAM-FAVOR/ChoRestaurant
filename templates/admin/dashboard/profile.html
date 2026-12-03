@@ -1,0 +1,145 @@
+{% extends "admin/dashboard/base.html" %}
+
+{% block title %}My Profile{% endblock %}
+{% block heading %}Account &amp; Security{% endblock %}
+{% block subheading %}Manage your staff profile, credentials, and workspace access.{% endblock %}
+
+{% block content %}
+<div class="two" style="align-items:start;">
+    <div class="card">
+        <h2>Account details</h2>
+        <p class="sm" style="margin:-6px 0 18px; color:var(--muted);">
+            Signed in as <strong>{{ user.get_username }}</strong> · Role: <strong>{{ user_role }}</strong>
+        </p>
+
+        <form method="post" class="auth-form" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_profile">
+
+            {% if profile_form.non_field_errors %}
+                <div class="auth-alert auth-alert-error" role="alert">
+                    {% for error in profile_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                </div>
+            {% endif %}
+
+            <div class="auth-form-grid">
+                <div class="field">
+                    <label for="{{ profile_form.first_name.id_for_label }}">First name</label>
+                    {{ profile_form.first_name }}
+                    {% if profile_form.first_name.errors %}
+                        <ul class="field-errors">{% for e in profile_form.first_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+                <div class="field">
+                    <label for="{{ profile_form.last_name.id_for_label }}">Last name</label>
+                    {{ profile_form.last_name }}
+                    {% if profile_form.last_name.errors %}
+                        <ul class="field-errors">{% for e in profile_form.last_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="auth-form-grid">
+                <div class="field">
+                    <label for="{{ profile_form.email.id_for_label }}">Work email</label>
+                    {{ profile_form.email }}
+                    {% if profile_form.email.errors %}
+                        <ul class="field-errors">{% for e in profile_form.email.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+                <div class="field">
+                    <label for="{{ profile_form.phone.id_for_label }}">Phone number</label>
+                    {{ profile_form.phone }}
+                    {% if profile_form.phone.errors %}
+                        <ul class="field-errors">{% for e in profile_form.phone.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div>
+                <button class="btn" type="submit">Save profile</button>
+            </div>
+        </form>
+    </div>
+
+    <div style="display:grid; gap:18px;">
+        <div class="card">
+            <h2>Access &amp; session</h2>
+            <div style="display:grid; gap:10px; font-size:13px;">
+                <div style="display:flex; justify-content:space-between; gap:12px; padding-bottom:8px; border-bottom:1px solid var(--line);">
+                    <span style="color:var(--muted);">Username</span>
+                    <strong>{{ user.get_username }}</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:12px; padding-bottom:8px; border-bottom:1px solid var(--line);">
+                    <span style="color:var(--muted);">Assigned role</span>
+                    <strong>{{ user_role }}</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:12px; padding-bottom:8px; border-bottom:1px solid var(--line);">
+                    <span style="color:var(--muted);">Permissions</span>
+                    <strong>{% if user.is_superuser %}Full administrator{% elif user_role == "ADMIN" %}Restaurant admin{% else %}Kitchen &amp; operations staff{% endif %}</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:12px; padding-bottom:8px; border-bottom:1px solid var(--line);">
+                    <span style="color:var(--muted);">Last sign-in</span>
+                    <strong>{% if user.last_login %}{{ user.last_login|date:"j M Y, H:i" }}{% else %}Current session{% endif %}</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:12px;">
+                    <span style="color:var(--muted);">Member since</span>
+                    <strong>{{ user.date_joined|date:"j M Y" }}</strong>
+                </div>
+            </div>
+
+            {% if user.is_superuser %}
+                <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line);">
+                    <a class="ghost" href="/admin/">Open Django Admin →</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Change password</h2>
+            <p class="sm" style="margin:-6px 0 16px; color:var(--muted);">
+                Keep your management account secure with a strong password.
+            </p>
+
+            <form method="post" class="auth-form" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="change_password">
+
+                {% if password_form.non_field_errors %}
+                    <div class="auth-alert auth-alert-error" role="alert">
+                        {% for error in password_form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="field">
+                    <label for="{{ password_form.old_password.id_for_label }}">Current password</label>
+                    {{ password_form.old_password }}
+                    {% if password_form.old_password.errors %}
+                        <ul class="field-errors">{% for e in password_form.old_password.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label for="{{ password_form.new_password1.id_for_label }}">New password</label>
+                    {{ password_form.new_password1 }}
+                    {% if password_form.new_password1.errors %}
+                        <ul class="field-errors">{% for e in password_form.new_password1.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+
+                <div class="field">
+                    <label for="{{ password_form.new_password2.id_for_label }}">Confirm new password</label>
+                    {{ password_form.new_password2 }}
+                    {% if password_form.new_password2.errors %}
+                        <ul class="field-errors">{% for e in password_form.new_password2.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <button class="btn" type="submit">Update password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

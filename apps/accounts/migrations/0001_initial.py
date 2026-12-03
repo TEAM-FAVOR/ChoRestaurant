@@ -60,7 +60,7 @@ class Migration(migrations.Migration):
                 ('line1', models.CharField(max_length=255)),
                 ('line2', models.CharField(blank=True, max_length=255, null=True)),
                 ('city', models.CharField(max_length=100)),
-                ('state', models.CharField(help_text='Region or State (e.g., Greater Accra)', max_length=100)),
+                ('state', models.CharField(help_text='Region or State (e.g., Greater Takoradi)', max_length=100)),
                 ('postal_code', models.CharField(blank=True, max_length=20, null=True)),
                 ('country', models.CharField(default='Ghana', max_length=100)),
                 ('latitude', models.DecimalField(blank=True, decimal_places=6, max_digits=9, null=True, validators=[django.core.validators.MinValueValidator(Decimal('-90.000000')), django.core.validators.MaxValueValidator(Decimal('90.000000'))])),

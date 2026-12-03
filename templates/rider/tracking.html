@@ -1,0 +1,81 @@
+{% extends "rider/base.html" %}
+{% load static %}
+
+{% block title %}Track order {{ delivery.order_reference }} | {{ RESTAURANT_NAME }}{% endblock %}
+
+{% block content %}
+<section
+  class="panel tracking-panel"
+  data-tracking-map
+  data-mode="customer"
+  data-delivery-id="{{ delivery.pk }}"
+  data-delivery-status="{{ delivery.status }}"
+  data-order-reference="{{ delivery.order_reference }}"
+  data-destination-lat="{{ delivery.destination_lat|default_if_none:'' }}"
+  data-destination-lng="{{ delivery.destination_lng|default_if_none:'' }}"
+  data-destination-address="{{ delivery.destination_address|default:'' }}"
+  data-restaurant-lat="{{ RESTAURANT_LATITUDE }}"
+  data-restaurant-lng="{{ RESTAURANT_LONGITUDE }}"
+  data-geoapify-key="{{ GEOAPIFY_API_KEY }}"
+  data-rider-lat="{{ delivery.current_lat|default_if_none:'' }}"
+  data-rider-lng="{{ delivery.current_lng|default_if_none:'' }}"
+  data-track-url="{% url 'delivery-api:delivery-track' delivery.order_reference %}"
+>
+  <div class="panel-heading">
+    <div>
+      <h1>Track order {{ delivery.order_reference }}</h1>
+      <p>{{ delivery.destination_address|default:"Delivery in progress" }}</p>
+    </div>
+    <div class="tracking-badges">
+      <span class="live-pill" data-live-state>Live map</span>
+      <span class="status status-{{ delivery.status|lower }}" data-status-badge>{{ delivery.get_status_display }}</span>
+    </div>
+  </div>
+
+  <div class="tracking-grid">
+    <div class="map-card">
+      <div class="map-toolbar">
+        <div class="map-legend">
+          <span class="legend-item"><i class="legend-dot kitchen"></i>Kitchen</span>
+          <span class="legend-item"><i class="legend-dot rider"></i>Rider</span>
+          <span class="legend-item"><i class="legend-dot dest"></i>Destination</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span data-last-sync>Connecting…</span>
+          <button type="button" class="button" style="padding:5px 10px; font-size:12px;" data-recenter-map>Recenter</button>
+        </div>
+      </div>
+      <div id="delivery-map" class="map"></div>
+    </div>
+
+    <aside class="side-card">
+      <h2>Delivery details</h2>
+      <dl class="detail-list">
+        <dt>ETA</dt>
+        <dd data-eta>{{ delivery.eta_minutes|default:"—" }}{% if delivery.eta_minutes %} min{% endif %}</dd>
+        <dt>Rider</dt>
+        <dd>{% if delivery.rider %}{{ delivery.rider.user.get_full_name|default:delivery.rider.user.username }}{% else %}Assigning{% endif %}</dd>
+        <dt>Vehicle</dt>
+        <dd>{% if delivery.rider %}{{ delivery.rider.get_vehicle_type_display }}{% else %}—{% endif %}</dd>
+        <dt>Plate</dt>
+        <dd>{% if delivery.rider and delivery.rider.plate_number %}{{ delivery.rider.plate_number }}{% else %}—{% endif %}</dd>
+      </dl>
+
+      <div class="actions">
+        {% if IS_STAFF_ROLE %}
+          <a class="button" href="{% url 'dashboard:staff_order_detail' delivery.order_reference %}">← Back to staff order</a>
+          <a class="button" href="{% url 'dashboard:staff_dispatch' %}">Open Rider Dispatch</a>
+        {% elif IS_CUSTOMER %}
+          <a class="button" href="{% url 'orders:order-detail' delivery.order_reference %}">← View order receipt</a>
+        {% endif %}
+      </div>
+
+      <p class="notice">Live location updates automatically via WebSockets while your rider is actively delivering your order.</p>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/rider/tracking.js' %}?v=4"></script>
+{% endblock %}

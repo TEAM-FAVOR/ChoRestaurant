@@ -1,0 +1,42 @@
+{% extends "admin/dashboard/base.html" %}
+{% block title %}Reviews{% endblock %}
+{% block heading %}Review moderation{% endblock %}
+{% block content %}
+<div class="grid">
+  <div class="kpi"><span>Visible reviews</span><b>{{ stats.averages.count }}</b></div>
+  <div class="kpi"><span>Hidden</span><b>{{ stats.hidden }}</b></div>
+  <div class="kpi"><span>Overall</span><b>{{ stats.averages.overall|default:"-" }}</b></div>
+  <div class="kpi"><span>Food</span><b>{{ stats.averages.food|default:"-" }}</b></div>
+  <div class="kpi"><span>Service</span><b>{{ stats.averages.service|default:"-" }}</b></div>
+</div>
+<div class="card">
+  <form method="get" class="bar">
+    <a class="chip {% if state == 'all' %}on{% endif %}" href="?state=all&rating={{ rating }}">All</a>
+    <a class="chip {% if state == 'visible' %}on{% endif %}" href="?state=visible&rating={{ rating }}">Visible</a>
+    <a class="chip {% if state == 'hidden' %}on{% endif %}" href="?state=hidden&rating={{ rating }}">Hidden</a>
+    <input type="hidden" name="state" value="{{ state }}">
+    <select name="rating" onchange="this.form.submit()" style="width:auto">
+      <option value="">Any overall rating</option>
+      {% for value, label in ratings %}<option value="{{ value }}" {% if value == rating %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn">Filter</button></noscript>
+  </form>
+  {% for r in reviews %}
+  <div class="rev {% if not r.is_visible %}hid{% endif %}">
+    <b>{{ r.customer.get_username }}</b> <span class="sm">order {{ r.order_id }} &middot; {{ r.created_at|date:"j M Y" }}</span>
+    <span class="pill {% if r.is_visible %}good{% else %}mute{% endif %}">{% if r.is_visible %}Visible{% else %}Hidden{% endif %}</span>
+    <div class="sm">Overall {{ r.get_overall_rating_display }} &middot; Food {{ r.get_food_rating_display }} &middot; Service {{ r.get_service_rating_display }}</div>
+    {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
+    {% if r.is_visible %}
+      <form method="post" action="{% url 'dashboard:review_hide' r.pk %}">{% csrf_token %}
+        <input name="reason" placeholder="Reason (optional)" maxlength="200" style="width:auto;min-width:200px">
+        <button class="ghost">Hide review</button></form>
+    {% else %}
+      {% if r.hidden_reason %}<div class="sm">Reason: {{ r.hidden_reason }}</div>{% endif %}
+      <form method="post" action="{% url 'dashboard:review_restore' r.pk %}">{% csrf_token %}<button class="ghost">Restore review</button></form>
+    {% endif %}
+  </div>
+  {% empty %}<p class="sm">No reviews match.</p>{% endfor %}
+</div>
+<div class="note">Hiding sets is_visible to false. Reviews are never deleted, and hidden ones leave the averages.</div>
+{% endblock %}

@@ -1,0 +1,158 @@
+/* =========================================================
+   CHORESTAURANT — AMBIENT FOOD LOGOS & STICKERS BACKDROP
+   Subtle appetizing vector stickers + doodle pattern behind
+   frosted glass UI on every page (light & dark mode safe).
+   ========================================================= */
+
+.food-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* Subtle repeating culinary line-art wallpaper */
+.food-backdrop-pattern {
+    position: absolute;
+    inset: 0;
+    opacity: 0.065;
+    background-size: 240px 240px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240' fill='none' stroke='%23513323' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg opacity='0.9'%3E%3Cpath d='M36 48a14 14 0 0 1 28 0H36z'/%3E%3Cpath d='M32 48h36l-4 14H36l-4-14z'/%3E%3Cpath d='M45 28c0-4 3-5 3-9M54 29c0-4 3-5 3-9'/%3E%3Cpath d='M165 36c6-7 17-7 23 0 5 6 5 16-2 22l-18 14-8-9 13-13'/%3E%3Ccircle cx='188' cy='38' r='2.5'/%3E%3Cpath d='M118 106a10 10 0 1 1 5-18.5 10 10 0 0 1 18 0 10 10 0 1 1 5 18.5v14h-28v-14z'/%3E%3Cpath d='M118 113h28'/%3E%3Cpath d='M44 166l5 32h18l5-32H44z'/%3E%3Cpath d='M41 166h34M62 154l-4 12'/%3E%3Cpath d='M174 168c-8 10-8 24 0 32 8-8 8-22 0-32z'/%3E%3Cpath d='M174 168c2-6 7-8 12-7'/%3E%3Cpath d='M104 190c14-12 34-12 46 0-12 12-32 12-46 0z'/%3E%3Cpath d='M150 190l10-7v14l-10-7z'/%3E%3Ccircle cx='116' cy='189' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+:root[data-theme="dark"] .food-backdrop-pattern {
+    opacity: 0.085;
+    filter: invert(0.82) sepia(0.35) saturate(1.4);
+}
+
+/* Die-cut floating food stickers */
+.food-sticker {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px 8px 9px;
+    border-radius: 999px;
+    background: rgba(255, 252, 247, 0.88);
+    border: 2px solid rgba(255, 255, 255, 0.95);
+    box-shadow:
+        0 10px 26px rgba(73, 49, 38, 0.11),
+        0 2px 6px rgba(73, 49, 38, 0.07);
+    opacity: 0.56;
+    transform: rotate(var(--rot, 0deg));
+    animation: food-sticker-float var(--dur, 18s) ease-in-out infinite alternate;
+    animation-delay: var(--delay, 0s);
+    will-change: transform;
+}
+
+.food-sticker--icon {
+    padding: 10px;
+    border-radius: 22px;
+}
+
+.food-sticker svg {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    display: block;
+}
+
+.food-sticker-label {
+    font: 800 11px/1.1 system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #513323;
+    white-space: nowrap;
+}
+
+.food-sticker-sub {
+    display: block;
+    font: 600 9.5px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.03em;
+    color: #9A6B46;
+}
+
+:root[data-theme="dark"] .food-sticker {
+    background: rgba(46, 33, 25, 0.78);
+    border-color: rgba(210, 164, 124, 0.24);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.34);
+    opacity: 0.38;
+}
+
+:root[data-theme="dark"] .food-sticker-label {
+    color: #F4EDE6;
+}
+
+:root[data-theme="dark"] .food-sticker-sub {
+    color: #D2A47C;
+}
+
+/* Edge-balanced positions so stickers frame content and peek behind glass cards */
+.fs-1 { top: 9%;   left: 2.2%;   --rot: -10deg; --dur: 19s; --delay: -2s; }
+.fs-2 { top: 15%;  right: 2.5%;  --rot: 9deg;   --dur: 22s; --delay: -6s; }
+.fs-3 { top: 44%;  left: 1.5%;   --rot: 8deg;   --dur: 21s; --delay: -9s; }
+.fs-4 { top: 48%;  right: 2%;    --rot: -11deg; --dur: 24s; --delay: -4s; }
+.fs-5 { bottom: 13%; left: 3%;   --rot: -7deg;  --dur: 20s; --delay: -11s; }
+.fs-6 { bottom: 10%; right: 3.5%; --rot: 10deg; --dur: 23s; --delay: -7s; }
+.fs-7 { top: 28%;  left: 22%;    --rot: -6deg;  --dur: 25s; --delay: -14s; opacity: 0.34; }
+.fs-8 { bottom: 26%; right: 24%; --rot: 7deg;   --dur: 26s; --delay: -5s;  opacity: 0.34; }
+
+:root[data-theme="dark"] .fs-7,
+:root[data-theme="dark"] .fs-8 {
+    opacity: 0.22;
+}
+
+@keyframes food-sticker-float {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg));
+    }
+    50% {
+        transform: translate3d(6px, -12px, 0) rotate(calc(var(--rot, 0deg) + 3deg));
+    }
+    100% {
+        transform: translate3d(-6px, 8px, 0) rotate(calc(var(--rot, 0deg) - 2.5deg));
+    }
+}
+
+/* Keep page wrappers cleanly above the ambient backdrop */
+.store-page,
+.auth-page,
+.app-shell,
+.topbar,
+.page {
+    position: relative;
+    z-index: 1;
+}
+
+@media (max-width: 900px) {
+    .fs-3,
+    .fs-4,
+    .fs-7,
+    .fs-8 {
+        display: none;
+    }
+
+    .food-sticker {
+        opacity: 0.34;
+        transform: scale(0.84) rotate(var(--rot, 0deg));
+    }
+}
+
+@media (max-width: 540px) {
+    .food-sticker {
+        display: none;
+    }
+
+    .food-backdrop-pattern {
+        opacity: 0.05;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .food-sticker {
+        animation: none !important;
+    }
+}
