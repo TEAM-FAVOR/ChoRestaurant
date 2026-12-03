@@ -66,7 +66,7 @@
                 {% endif %}
             </div>
             {% if can_pay_online %}
-                <form method="post" action="{% url 'payments:paystack-initiate' order.reference %}" style="margin-bottom:14px;">
+                <form method="post" action="{% url 'payments:paystack-initiate' order.reference %}" style="margin-bottom:14px;" onsubmit="var b=this.querySelector('button');if(b){b.disabled=true;b.textContent='Opening Paystack checkout…';}">
                     {% csrf_token %}
                     <button type="submit" class="auth-submit">Pay Now with Paystack · {{ order.formatted_total }}</button>
                 </form>

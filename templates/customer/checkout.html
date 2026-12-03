@@ -88,6 +88,13 @@
             }
             sel.addEventListener("change", sync);
             sync();
+            var form = btn.closest("form");
+            if (form) {
+                form.addEventListener("submit", function () {
+                    btn.disabled = true;
+                    btn.textContent = sel.value === "CARD" ? "Opening Paystack checkout…" : "Placing order…";
+                });
+            }
         })();
         </script>
     </section>

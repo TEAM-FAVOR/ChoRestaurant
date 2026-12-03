@@ -106,7 +106,7 @@ def send_user_notification(
         )
         if isinstance(exc, DatabaseError):
             return notification.pk
-        if self.request.retries < self.max_retries:
+        if self.request.retries < self.max_retries and not getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
             retry_kwargs = dict(self.request.kwargs or {})
             retry_kwargs["notification_id"] = notification.pk
             raise self.retry(

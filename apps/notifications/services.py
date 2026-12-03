@@ -1,6 +1,10 @@
+import sys
+import threading
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.db import close_old_connections
 
 from apps.accounts.models import CustomerProfile
 from apps.notifications.models import Notification, NotificationChannel
@@ -50,6 +54,25 @@ def allowed_channels(user, requested_channels):
     return list(dict.fromkeys(channels))
 
 
+def _is_running_tests() -> bool:
+    return (
+        "pytest" in sys.modules
+        or "test" in sys.argv
+        or getattr(settings, "TESTING", False)
+    )
+
+
+def _dispatch_in_background(task_kwargs: dict) -> None:
+    def _runner():
+        close_old_connections()
+        try:
+            send_user_notification.apply(kwargs=task_kwargs, throw=False)
+        finally:
+            close_old_connections()
+
+    threading.Thread(target=_runner, daemon=True, name="cho-notification-worker").start()
+
+
 def enqueue_notification(
     *,
     user,
@@ -77,11 +100,16 @@ def enqueue_notification(
         "context": context or {},
     }
     if getattr(settings, "CELERY_TASK_ALWAYS_EAGER", False):
+        if not _is_running_tests():
+            _dispatch_in_background(task_kwargs)
+            return True
         return send_user_notification.apply(kwargs=task_kwargs, throw=False)
     try:
         return send_user_notification.apply_async(kwargs=task_kwargs)
     except Exception:
-        # Fall back to immediate local dispatch when Redis/Celery broker is offline
+        if not _is_running_tests():
+            _dispatch_in_background(task_kwargs)
+            return True
         return send_user_notification.apply(kwargs=task_kwargs, throw=False)
 
 

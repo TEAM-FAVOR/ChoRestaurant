@@ -3,12 +3,14 @@ Maps & Distance Facade (Architecture §4.4 & §4.5).
 Supports Geoapify Geocoding & Routing APIs when GEOAPIFY_API_KEY is configured,
 with automatic offline-safe Haversine fallback when no API key is set.
 """
+import hashlib
 import math
 from dataclasses import dataclass
 from decimal import Decimal
 
 import requests
 from django.conf import settings
+from django.core.cache import cache
 
 from .models import RestaurantSettings
 from .utils import haversine_distance_km
@@ -33,7 +35,8 @@ class MapsFacade:
     DEFAULT_AVG_SPEED_KMH = 25.0  # Urban motorcycle dispatch average speed
     GEOAPIFY_GEOCODE_URL = "https://api.geoapify.com/v1/geocode/search"
     GEOAPIFY_ROUTING_URL = "https://api.geoapify.com/v1/routing"
-    REQUEST_TIMEOUT_SECONDS = 4
+    REQUEST_TIMEOUT_SECONDS = 2.5
+    CACHE_TTL_SECONDS = 900
 
     @classmethod
     def get_api_key(cls) -> str:
@@ -53,6 +56,11 @@ class MapsFacade:
         query = (address_text or "").strip()
         if not api_key or not query:
             return None
+
+        cache_key = "maps:geo:" + hashlib.md5(f"{country_code.lower()}:{query.lower()}".encode("utf-8")).hexdigest()
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
 
         params = {
             "text": query,
@@ -76,7 +84,9 @@ class MapsFacade:
             first = results[0]
             lat = Decimal(str(first["lat"])).quantize(Decimal("0.000001"))
             lng = Decimal(str(first["lon"])).quantize(Decimal("0.000001"))
-            return lat, lng
+            result = (lat, lng)
+            cache.set(cache_key, result, cls.CACHE_TTL_SECONDS)
+            return result
         except Exception:
             return None
 
@@ -95,6 +105,12 @@ class MapsFacade:
         api_key = cls.get_api_key()
         if not api_key:
             return None
+
+        route_sig = f"{float(origin_lat):.4f},{float(origin_lng):.4f}|{float(dest_lat):.4f},{float(dest_lng):.4f}"
+        cache_key = "maps:route:" + hashlib.md5(route_sig.encode("utf-8")).hexdigest()
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
 
         params = {
             "waypoints": f"{origin_lat},{origin_lng}|{dest_lat},{dest_lng}",
@@ -118,7 +134,9 @@ class MapsFacade:
                 return None
             distance_km = Decimal(str(meters / 1000.0)).quantize(Decimal("0.01"))
             eta_minutes = max(5, math.ceil(seconds / 60.0) + 3)
-            return distance_km, eta_minutes
+            result = (distance_km, eta_minutes)
+            cache.set(cache_key, result, cls.CACHE_TTL_SECONDS)
+            return result
         except Exception:
             return None
 
