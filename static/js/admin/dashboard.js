@@ -73,4 +73,31 @@
             }
         });
     });
+
+    // Responsive mobile navigation drawer toggle for storefront, accounts, and rider pages.
+    document.querySelectorAll("[data-mobile-nav]").forEach(function (nav) {
+        var toggle = nav.querySelector("[data-nav-toggle]");
+        if (!toggle) return;
+
+        function setOpen(open) {
+            nav.classList.toggle("is-open", open);
+            toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+
+        toggle.addEventListener("click", function () {
+            setOpen(!nav.classList.contains("is-open"));
+        });
+
+        document.addEventListener("click", function (event) {
+            if (!nav.contains(event.target)) {
+                setOpen(false);
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+                setOpen(false);
+            }
+        });
+    });
 })();

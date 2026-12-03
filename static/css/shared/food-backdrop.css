@@ -136,8 +136,18 @@
     }
 
     .food-sticker {
-        opacity: 0.38;
-        transform: scale(0.88) rotate(var(--rot, 0deg));
+        opacity: 0.34;
+        transform: scale(0.84) rotate(var(--rot, 0deg));
+    }
+}
+
+@media (max-width: 540px) {
+    .food-sticker {
+        display: none;
+    }
+
+    .food-backdrop-pattern {
+        opacity: 0.05;
     }
 }
 

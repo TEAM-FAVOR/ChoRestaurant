@@ -79,6 +79,18 @@
     padding-bottom: 10px;
     align-items: start;
     scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+    .board {
+        grid-template-columns: repeat(5, minmax(84vw, 1fr));
+        scroll-snap-type: x mandatory;
+    }
+
+    .board-status-bar {
+        padding: 12px 14px;
+    }
 }
 
 .board .col {

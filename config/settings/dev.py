@@ -12,6 +12,8 @@ DEBUG = get_env_bool("DJANGO_DEBUG", True)
 ALLOWED_HOSTS = get_env_list(
     "DJANGO_ALLOWED_HOSTS", ["localhost", "127.0.0.1", "[::1]", "testserver"]
 )
+if DEBUG and "*" not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS = [*ALLOWED_HOSTS, "*"]
 
 # Database: PostgreSQL via DATABASE_URL if provided, else SQLite for immediate local dev/testing
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()

@@ -94,9 +94,9 @@ echo     Django Admin        : http://localhost:8000/admin/
 echo     REST API Root       : http://localhost:8000/api/
 echo ============================================================================
 echo.
-echo [5/5] Starting ASGI/Daphne server and opening Cho Restaurant Sign In...
+echo [5/5] Starting ASGI/Daphne server ^(all devices on local Wi-Fi supported^)...
 start "" /b cmd /c "timeout /t 2 /nobreak >nul && start http://localhost:8000/accounts/login/"
-".venv\Scripts\python.exe" manage.py runserver 127.0.0.1:8000
+".venv\Scripts\python.exe" manage.py runserver 0.0.0.0:8000
 
 pause
 endlocal

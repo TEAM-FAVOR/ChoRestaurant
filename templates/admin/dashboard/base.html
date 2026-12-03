@@ -36,13 +36,22 @@
 <div class="app-shell">
 
 <aside class="sidebar">
-    <a class="brand" href="{% url 'dashboard:reports' %}">
-        <span class="brand-mark"><svg class="i"><use href="#chef"/></svg></span>
-        <span class="brand-copy">
-            <strong>ChoRestaurant</strong>
-            <small>Management portal</small>
-        </span>
-    </a>
+    <div class="sidebar-top-row">
+        <a class="brand" href="{% url 'dashboard:home' %}">
+            <span class="brand-mark"><svg class="i"><use href="#chef"/></svg></span>
+            <span class="brand-copy">
+                <strong>ChoRestaurant</strong>
+                <small>Management portal</small>
+            </span>
+        </a>
+        <div class="sidebar-mobile-user">
+            <a href="{% url 'dashboard:profile' %}" class="sidebar-mobile-btn">Profile</a>
+            <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+                {% csrf_token %}
+                <button type="submit" class="sidebar-mobile-btn sidebar-mobile-logout">Sign out</button>
+            </form>
+        </div>
+    </div>
 
     <div class="sidebar-label">WORKSPACE</div>
 

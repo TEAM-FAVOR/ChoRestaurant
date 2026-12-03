@@ -618,20 +618,73 @@
     .passkey-add-row {
         flex-direction: column;
     }
+
     .auth-split,
     .account-grid {
         grid-template-columns: 1fr;
     }
 
-    .auth-showcase {
-        padding: 28px 24px;
+    /* Put the sign-in / registration form first on phones & tablets */
+    .auth-panel {
+        order: -1;
+        padding: 26px 20px;
     }
 
-    .auth-panel {
-        padding: 28px 24px;
+    .auth-showcase {
+        padding: 24px 20px;
     }
 
     .auth-form-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 540px) {
+    .auth-stage {
+        padding: 0;
+    }
+
+    .auth-panel,
+    .glass-panel {
+        padding: 20px 16px;
+        border-radius: 18px;
+    }
+
+    .auth-panel-head h1 {
+        font-size: 23px;
+    }
+
+    .auth-submit,
+    .auth-alt-btn {
+        min-height: 46px;
+    }
+
+    .passkey-item,
+    .address-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .address-actions {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .auth-footer-note {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .field input[type="text"],
+    .field input[type="email"],
+    .field input[type="password"],
+    .field input[type="number"],
+    .field input[type="tel"],
+    .field select,
+    .field textarea {
+        font-size: 16px;
     }
 }

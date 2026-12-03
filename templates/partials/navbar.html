@@ -1,13 +1,35 @@
-<header class="store-nav">
-    <a class="store-brand" href="{% if user.is_authenticated and IS_STAFF_ROLE %}{% url 'dashboard:home' %}{% elif user.is_authenticated and IS_RIDER %}{% url 'delivery:rider-dashboard' %}{% else %}{% url 'home' %}{% endif %}">
-        <span class="brand-mark"><svg class="i"><use href="#chef"/></svg></span>
-        <span>
-            <strong>{{ RESTAURANT_NAME }}</strong>
-            <small>Fresh Ghanaian &amp; Continental Kitchen</small>
-        </span>
-    </a>
+<header class="store-nav" data-mobile-nav>
+    <div class="store-nav-top">
+        <a class="store-brand" href="{% if user.is_authenticated and IS_STAFF_ROLE %}{% url 'dashboard:home' %}{% elif user.is_authenticated and IS_RIDER %}{% url 'delivery:rider-dashboard' %}{% else %}{% url 'home' %}{% endif %}">
+            <span class="brand-mark"><svg class="i"><use href="#chef"/></svg></span>
+            <span>
+                <strong>{{ RESTAURANT_NAME }}</strong>
+                <small>Fresh Ghanaian &amp; Continental Kitchen</small>
+            </span>
+        </a>
 
-    <nav class="store-links" aria-label="Main navigation">
+        <div class="store-nav-mobile-actions">
+            {% if not user.is_authenticated or IS_CUSTOMER %}
+            <a class="store-cart-pill store-cart-mobile" href="{% url 'orders:cart' %}" aria-label="View cart">
+                <svg class="i" style="width:16px;height:16px;"><use href="#bag"/></svg>
+                <span class="store-cart-badge">{{ CART_ITEM_COUNT|default:0 }}</span>
+            </a>
+            {% endif %}
+            <button
+                type="button"
+                class="nav-burger"
+                data-nav-toggle
+                aria-expanded="false"
+                aria-controls="store-nav-links"
+                aria-label="Toggle navigation menu"
+            >
+                <span class="nav-burger-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span class="nav-burger-text">Menu</span>
+            </button>
+        </div>
+    </div>
+
+    <nav class="store-links" id="store-nav-links" aria-label="Main navigation">
         <a class="store-link {% if nav == 'home' %}on{% endif %}" href="{% url 'home' %}">Home</a>
         <a class="store-link {% if nav == 'menu' %}on{% endif %}" href="{% url 'menu:menu-list' %}">Menu</a>
         {% if user.is_authenticated %}
@@ -23,7 +45,7 @@
         {% endif %}
 
         {% if not user.is_authenticated or IS_CUSTOMER %}
-        <a class="store-cart-pill" href="{% url 'orders:cart' %}">
+        <a class="store-cart-pill store-cart-desktop" href="{% url 'orders:cart' %}">
             <svg class="i" style="width:16px;height:16px;"><use href="#bag"/></svg>
             <span>Cart</span>
             <span class="store-cart-badge">{{ CART_ITEM_COUNT|default:0 }}</span>
@@ -31,7 +53,7 @@
         {% endif %}
 
         {% if user.is_authenticated %}
-            <form method="post" action="{% url 'accounts:logout' %}" style="margin:0;">
+            <form method="post" action="{% url 'accounts:logout' %}" class="store-logout-form" style="margin:0;">
                 {% csrf_token %}
                 <button type="submit" class="store-link" style="background:transparent;cursor:pointer;">Sign out</button>
             </form>
